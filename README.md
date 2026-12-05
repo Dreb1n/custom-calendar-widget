@@ -2,7 +2,7 @@
 
 [![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6.0%2B-blue.svg?logo=kde)](https://kde.org/plasma-desktop/)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.5.1-orange.svg)](https://github.com/Dreb1n/custom-calendar-widget/releases)
+[![Version](https://img.shields.io/badge/Version-1.6.0-orange.svg)](https://github.com/Dreb1n/custom-calendar-widget/releases)
 
 A highly customizable, multi-row calendar and digital clock desktop widget (plasmoid) designed for **KDE Plasma 6**.
 
@@ -12,25 +12,31 @@ Configure individual rows with custom date/time format specifiers, typography, c
 
 ## ✨ Features
 
-- 🔷 **Custom Vector Shape Rendering**: Add custom 2D geometric shapes (**Circle, Square/Rectangle, Triangle, Pentagon, Hexagon, Heptagon, Octagon, Nonagon, Decagon**) directly to your desktop layout stack. Customize pixel width & height, fill colors, opacity, alignment, 2D X/Y spatial offsets, click commands, and shader effects (Neon Glow, Drop Shadow, Stroke).
-- 📤 **JSON Design Preset Import & Export**: Effortlessly share, backup, or load complete design presets (fonts, colors, background styles, and row configurations) via JSON files or one-click clipboard copying.
+- 🔷 **Custom Vector Shape Rendering**: Add custom 2D geometric shapes (**Circle, Square/Rectangle, Triangle, Pentagon, Hexagon, Heptagon, Octagon, Nonagon, Decagon**) directly to your desktop layout stack. Customize pixel width & height, fill colors/media, opacity, alignment, 2D X/Y spatial offsets, rotation, click commands, and stacked effects.
+- 🎨 **Stackable Text & Shape Effects (New in 1.6.0)**: Combine multiple effects on any row or shape at the same time (backwards compatible with single-effect presets and DBus scripts):
+  - **Neon Glow**, **Drop Shadow**, and **Normal Shadow** (GPU `MultiEffect` with on-demand mask caching)
+  - **Outer Stroke** (compiled Qt 6 `.qsb` GPU Euclidean distance shader, strictly outer-only so semi-transparent or unfilled text reveals what is underneath)
+  - **Inner Shadow** (compiled Qt 6 `.qsb` GPU interior shadow shader)
+  - **Fire** (DOOM-style procedural fire rising from letter/shape tops, with customizable hue matching text color at the base and adjustable speed `0.1x–2x`)
+  - **Sheen** (45° animated diagonal light blade sweeping across masked text/shapes, with customizable color and speed `0.1x–2x`)
+- 🎞️ **Independent Fills & Masked Overlays**: Set per-row fill modes (**None**, **Solid Color**, or **Image/GIF/Video**) and masked overlay layers (**Solid Color** or **Image/GIF/Video**) with independent opacity.
+- 📤 **JSON Design Preset Import & Export**: Effortlessly share, backup, or load complete design presets (fonts, colors, background styles, and row configurations) via JSON files or one-click clipboard copying, with an interactive security audit dialog for imported click commands.
 - 🎨 **Live System Font Picker**: Preview and select any installed system font directly from a drop-down menu rendered in each font's native typeface.
 - 🖌️ **Interactive Color Pickers**: Clickable color preview swatches integrated with native system `ColorDialog` for background, text, and effect colors.
 - 🔍 **Clean Transparent Default Design**: Seamlessly blends into your desktop wallpaper with centered white typography out of the box.
-- 🕒 **Multi-Timezone & Multi-Locale Support**: Assign independent timezones (e.g. `UTC`, `Asia/Tokyo`, `America/New_York`) and locales (e.g. `ja_JP`, `fr_FR`, `de_DE`, `es_ES`) to individual rows.
-- 🖱️ **Per-Row Click Actions**: Assign executable launcher commands (e.g. `kcalc`, `korganizer`, `brave`, `plasma-systemmonitor`, custom shell scripts) to individual rows.
+- 🕒 **Live Multi-Timezone & Multi-Locale Support**: Assign independent IANA timezones (e.g. `UTC`, `Asia/Tokyo`, `America/New_York`) and locales (e.g. `ja_JP`, `fr_FR`, `de_DE`, `es_ES`) to individual rows, backed by Plasma's `time` engine and DST-aware resolution.
+- 🖱️ **Per-Row Click Actions & Inline Script Polling**: Assign executable click commands or per-row polling commands (`scriptCommand`, interval, prefix/suffix, regex extraction) to individual rows.
 - 📝 **Per-Row Customization**:
   - Custom format strings with bracket escaping `[text]`.
   - Independent font family selection (overriding global font).
   - Font size (1px - 1000px) and font weight (Light 300 to Black 900).
-  - Top Margin (-1000px to +1000px) & Left Offset (-1000px to +1000px) for 2D row placement & overlapping.
+  - Top Margin (-1000px to +1000px), Left Offset (-1000px to +1000px), center-relative positioning, and rotation (`-360°` to `+360°`).
   - Letter Spacing (-1000px to +1000px) for kerning adjustment.
   - Natural z-index layer ordering (lower rows render on top of higher rows).
   - Horizontal alignment (Left, Center, Right).
-  - Per-row opacity adjustments (10% - 100%).
-  - Text effects: **None**, **Neon Glow**, **Normal Shadow**, **Drop Shadow**, and **Outer Stroke**.
+  - Per-row opacity adjustments (0% - 100%).
 - 🖼️ **Background Modes**: Choose between **Transparent**, **Blurred Glass**, or **Solid Color** with customizable radius and opacity.
-- ⚡ **High Performance & Low Resource Footprint**: Built with optimized QML bindings and a pre-compiled ICU `Intl.DateTimeFormat` engine.
+- ⚡ **High Performance & Low Resource Footprint**: Built with lazy-loaded effects, on-demand mask FBOs, compiled `.qsb` fragment shaders, coalesced configuration reloads, and an ICU `Intl.DateTimeFormat` engine.
 
 ---
 
@@ -129,27 +135,48 @@ kpackagetool6 --type Plasma/Applet --install .
 ### Project Structure
 ```
 org.kde.customcalendarwidget/
-├── metadata.json                 # Plasma 6 applet metadata
+├── metadata.json                     # Plasma 6 applet metadata
 ├── contents/
 │   ├── config/
-│   │   ├── main.xml              # KConfig schema defaults
-│   │   └── config.qml            # Configuration categories model
+│   │   ├── main.xml                  # KConfig schema defaults
+│   │   └── config.qml                # Configuration categories model
 │   └── ui/
-│       ├── main.qml              # Main widget representation
-│       ├── DateFormatter.js      # Optimized date & timezone formatting engine
+│       ├── main.qml                  # Main widget container, timers & DBus API
+│       ├── RowItem.qml               # Per-row / shape renderer & stacked effects
+│       ├── RowGlyphBase.qml          # Shared text / vector shape glyph primitive
+│       ├── MaskedMediaLayer.qml      # Shared fill & masked image/video overlay layer
+│       ├── DoomFireEffect.qml        # Procedural DOOM-style fire canvas renderer
+│       ├── SheenEffect.qml           # Animated 45° diagonal sheen sweep
+│       ├── DateFormatter.js          # Optimized date & timezone formatting engine
+│       ├── DoomFire.js               # Fire grid simulation & hue-shifted palette
+│       ├── WidgetHelpers.js          # Row CRUD, normalization, SVG & security audit
+│       ├── shaders/
+│       │   ├── outer_stroke.frag     # Outer-only Euclidean distance stroke GLSL
+│       │   ├── outer_stroke.frag.qsb # Compiled Qt 6 shader
+│       │   ├── inner_shadow.frag     # Interior shadow GLSL
+│       │   └── inner_shadow.frag.qsb # Compiled Qt 6 shader
 │       └── config/
-│           └── ConfigGeneral.qml # Plasma KCM settings interface
+│           ├── ConfigGeneral.qml     # Appearance & rows KCM page
+│           ├── ConfigRowDelegate.qml # Per-row / shape configuration card
+│           ├── EffectStackEditor.qml # Stacked multi-effect editor
+│           ├── PresetDialogs.qml     # Preset import/export & security audit dialogs
+│           ├── ConfigExternalScripts.qml # Background script scheduler tab
+│           ├── ConfigFormatTokens.qml    # Interactive format token reference tab
+│           └── ConfigAbout.qml       # About & links tab
+├── tests/
+│   └── run_tests.sh                  # Automated QtTest QML unit & integration suite
 └── README.md
 ```
 
-### Linting QML Code
-Run Qt 6 `qmllint` to verify syntax and type safety:
+### Testing & Linting
+Run the automated test suite and Qt 6 `qmllint`:
 ```bash
-qmllint contents/ui/config/ConfigGeneral.qml contents/ui/main.qml
+bash tests/run_tests.sh
+qmllint contents/ui/*.qml contents/ui/config/*.qml
 ```
 
 ---
 
 ## 📜 License
 
-Distributed under the **GNU General Public License v2.0 or later (GPL-2.0-or-later)**. See [`LICENSE``](LICENSE) for more information.
+Distributed under the **GNU General Public License v2.0 or later (GPL-2.0-or-later)**. See [`LICENSE`](LICENSE) for more information.

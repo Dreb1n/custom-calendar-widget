@@ -1,6 +1,10 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Controls
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
+pragma ComponentBehavior: Bound
 import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -29,12 +33,12 @@ Kirigami.ScrollablePage {
         id: scriptsModel
 
         function getNextScriptId() {
-            var maxId = 0;
-            for (var i = 0; i < scriptsModel.count; i++) {
-                var item = scriptsModel.get(i);
-                var sid = item.scriptId;
+            let maxId = 0;
+            for (let i = 0; i < scriptsModel.count; i++) {
+                let item = scriptsModel.get(i);
+                let sid = item.scriptId;
                 if (sid && sid.indexOf("script_") === 0) {
-                    var num = parseInt(sid.substring(7), 10);
+                    let num = parseInt(sid.substring(7), 10);
                     if (!isNaN(num) && num > maxId)
                         maxId = num;
                 }
@@ -46,9 +50,9 @@ Kirigami.ScrollablePage {
             if (!configScriptsPage.isLoaded)
                 return;
 
-            var list = [];
-            for (var i = 0; i < scriptsModel.count; i++) {
-                var item = scriptsModel.get(i);
+            let list = [];
+            for (let i = 0; i < scriptsModel.count; i++) {
+                let item = scriptsModel.get(i);
                 list.push({
                     "scriptId": item.scriptId || ("script_" + (i + 1)),
                     "name": item.name || "",
@@ -63,8 +67,8 @@ Kirigami.ScrollablePage {
     }
 
     Component.onCompleted: {
-        var rawJson = plasmoid.configuration.externalScriptsJson || "[]";
-        var parsed = [];
+        let rawJson = plasmoid.configuration.externalScriptsJson || "[]";
+        let parsed = [];
         try {
             parsed = JSON.parse(rawJson);
         } catch (e) {
@@ -72,8 +76,8 @@ Kirigami.ScrollablePage {
         }
 
         scriptsModel.clear();
-        for (var i = 0; i < parsed.length; i++) {
-            var s = parsed[i];
+        for (let i = 0; i < parsed.length; i++) {
+            let s = parsed[i];
             scriptsModel.append({
                 "scriptId": s.scriptId || ("script_" + (i + 1)),
                 "name": s.name || "",
@@ -96,13 +100,13 @@ Kirigami.ScrollablePage {
             if (!scriptPath || scriptPath.trim() === "")
                 return;
 
-            var trimmed = scriptPath.trim();
+            let trimmed = scriptPath.trim();
             currentTestingScript = trimmed;
-            var cmdToExec = trimmed;
+            let cmdToExec = trimmed;
             if (cmdToExec.indexOf("~") === 0) {
                 cmdToExec = cmdToExec.replace(/^~(?=\/|$)/, "$HOME");
             }
-            var execStr = "sh -c " + JSON.stringify(cmdToExec);
+            let execStr = "sh -c " + JSON.stringify(cmdToExec);
             disconnectSource(execStr);
             connectSource(execStr);
             testResultDialog.statusMessage = i18n("Executing script: ") + trimmed;
@@ -112,9 +116,9 @@ Kirigami.ScrollablePage {
 
         onNewData: function(sourceName, data) {
             disconnectSource(sourceName);
-            var exitCode = (data && data["exit code"] !== undefined) ? data["exit code"] : 0;
-            var stdout = (data && data["stdout"] !== undefined) ? String(data["stdout"]).trim() : "";
-            var stderr = (data && data["stderr"] !== undefined) ? String(data["stderr"]).trim() : "";
+            let exitCode = (data && data["exit code"] !== undefined) ? data["exit code"] : 0;
+            let stdout = (data && data["stdout"] !== undefined) ? String(data["stdout"]).trim() : "";
+            let stderr = (data && data["stderr"] !== undefined) ? String(data["stderr"]).trim() : "";
 
             if (exitCode === 0) {
                 testResultDialog.statusMessage = i18n("Script executed successfully (Exit Code 0).\n\nOutput:\n") + (stdout || i18n("(No output)"));
@@ -157,7 +161,7 @@ Kirigami.ScrollablePage {
         nameFilters: [i18n("Executable Scripts (*.sh *.py *.pl *.rb)"), i18n("All Files (*.*)")]
         onAccepted: {
             if (targetRowIndex >= 0 && targetRowIndex < scriptsModel.count) {
-                var path = filePicker.selectedFile.toString();
+                let path = filePicker.selectedFile.toString();
                 if (path.indexOf("file://") === 0)
                     path = path.substring(7);
 
@@ -187,6 +191,9 @@ Kirigami.ScrollablePage {
             delegate: Kirigami.AbstractCard {
                 id: scriptCard
 
+                required property int index
+                required property var model
+
                 Layout.fillWidth: true
                 header: RowLayout {
                     spacing: 8
@@ -203,21 +210,21 @@ Kirigami.ScrollablePage {
                         font.bold: true
                         onTextEdited: {
                             if (configScriptsPage.isLoaded) {
-                                scriptsModel.setProperty(index, "name", text);
+                                scriptsModel.setProperty(scriptCard.index, "name", text);
                                 scriptsModel.saveToJson();
                             }
                         }
                         Binding on text {
-                            value: model.name || ""
+                            value: scriptCard.model.name || ""
                         }
                     }
 
                     Switch {
-                        checked: model.enabled !== false
+                        checked: scriptCard.model.enabled !== false
                         text: checked ? i18n("Enabled") : i18n("Disabled")
                         onCheckedChanged: {
                             if (configScriptsPage.isLoaded) {
-                                scriptsModel.setProperty(index, "enabled", checked);
+                                scriptsModel.setProperty(scriptCard.index, "enabled", checked);
                                 scriptsModel.saveToJson();
                             }
                         }
@@ -227,7 +234,7 @@ Kirigami.ScrollablePage {
                         icon.name: "edit-delete"
                         text: i18n("Delete")
                         onClicked: {
-                            scriptsModel.remove(index);
+                            scriptsModel.remove(scriptCard.index);
                             scriptsModel.saveToJson();
                         }
                     }
@@ -251,12 +258,12 @@ Kirigami.ScrollablePage {
                             placeholderText: i18n("Path to script (e.g. ~/.local/bin/update-weather.sh)")
                             onTextEdited: {
                                 if (configScriptsPage.isLoaded) {
-                                    scriptsModel.setProperty(index, "scriptPath", text);
+                                    scriptsModel.setProperty(scriptCard.index, "scriptPath", text);
                                     scriptsModel.saveToJson();
                                 }
                             }
                             Binding on text {
-                                value: model.scriptPath || ""
+                                value: scriptCard.model.scriptPath || ""
                             }
                         }
 
@@ -264,7 +271,7 @@ Kirigami.ScrollablePage {
                             icon.name: "document-open"
                             text: i18n("Browse...")
                             onClicked: {
-                                filePicker.targetRowIndex = index;
+                                filePicker.targetRowIndex = scriptCard.index;
                                 filePicker.open();
                             }
                         }
@@ -273,7 +280,7 @@ Kirigami.ScrollablePage {
                             icon.name: "media-playback-start"
                             text: i18n("Test Run")
                             onClicked: {
-                                testRunnerSource.testRun(model.scriptPath);
+                                testRunnerSource.testRun(scriptCard.model.scriptPath);
                             }
                         }
                     }
@@ -283,11 +290,11 @@ Kirigami.ScrollablePage {
                         spacing: 16
 
                         CheckBox {
-                            checked: model.runOnBoot === true
+                            checked: scriptCard.model.runOnBoot === true
                             text: i18n("Run on Boot / Login")
                             onCheckedChanged: {
                                 if (configScriptsPage.isLoaded) {
-                                    scriptsModel.setProperty(index, "runOnBoot", checked);
+                                    scriptsModel.setProperty(scriptCard.index, "runOnBoot", checked);
                                     scriptsModel.saveToJson();
                                 }
                             }
@@ -307,8 +314,8 @@ Kirigami.ScrollablePage {
                                 textRole: "text"
 
                                 currentIndex: {
-                                    var curVal = model.interval !== undefined ? model.interval : 0;
-                                    for (var i = 0; i < refreshCombo.model.length; i++) {
+                                    let curVal = scriptCard.model.interval !== undefined ? scriptCard.model.interval : 0;
+                                    for (let i = 0; i < refreshCombo.model.length; i++) {
                                         if (refreshCombo.model[i].val === curVal)
                                             return i;
                                     }
@@ -317,8 +324,8 @@ Kirigami.ScrollablePage {
 
                                 onActivated: function(idx) {
                                     if (configScriptsPage.isLoaded) {
-                                        var selectedVal = refreshCombo.model[idx].val;
-                                        scriptsModel.setProperty(index, "interval", selectedVal);
+                                        let selectedVal = refreshCombo.model[idx].val;
+                                        scriptsModel.setProperty(scriptCard.index, "interval", selectedVal);
                                         scriptsModel.saveToJson();
                                     }
                                 }

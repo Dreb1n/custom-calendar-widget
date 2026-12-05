@@ -1,4 +1,5 @@
 import "ConfigData.js" as ConfigData
+import "../WidgetHelpers.js" as WidgetHelpers
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -6,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 KCM.SimpleKCM {
@@ -18,7 +20,12 @@ KCM.SimpleKCM {
     property alias cfg_bgOpacity: bgOpacityHolder.value
     property alias cfg_borderRadius: borderRadiusHolder.value
     property alias cfg_widgetPadding: widgetPaddingHolder.value
+    property alias cfg_panelPadding: panelPaddingHolder.value
     property alias cfg_rowsJson: rowsJsonHolder.text
+    readonly property bool inPanel: {
+        let p = (typeof plasmoid !== "undefined" && plasmoid) ? plasmoid : ((typeof kcm !== "undefined" && kcm && kcm.plasmoid) ? kcm.plasmoid : configPage.Plasmoid);
+        return p && p.formFactor !== undefined ? (p.formFactor === PlasmaCore.Types.Horizontal || p.formFactor === PlasmaCore.Types.Vertical) : false;
+    }
     property int activeRowIndexForFileDialog: -1
     property var activeColorCallback: null
     property var timezoneOptions: ConfigData.timezoneOptions
@@ -41,10 +48,10 @@ KCM.SimpleKCM {
     property var pendingImportPayload: null
 
     function colorToHex(col) {
-        var c = Qt.color(col);
-        var r = Math.round(c.r * 255).toString(16);
-        var g = Math.round(c.g * 255).toString(16);
-        var b = Math.round(c.b * 255).toString(16);
+        let c = Qt.color(col);
+        let r = Math.round(c.r * 255).toString(16);
+        let g = Math.round(c.g * 255).toString(16);
+        let b = Math.round(c.b * 255).toString(16);
         if (r.length === 1)
             r = "0" + r;
 
@@ -122,7 +129,7 @@ KCM.SimpleKCM {
             editingFontFamilyHolder.text = (typeof fontCombo !== "undefined" && fontCombo && fontCombo.selectedFont) ? fontCombo.selectedFont : cfg_fontFamily;
             editingBgTypeHolder.value = (typeof bgTypeCombo !== "undefined" && bgTypeCombo && bgTypeCombo.currentIndex !== undefined) ? bgTypeCombo.currentIndex : cfg_bgType;
             editingBgColorHolder.text = (typeof bgColorInput !== "undefined" && bgColorInput && bgColorInput.text) ? bgColorInput.text : cfg_bgColor;
-            var pConfig = getPlasmoidConfig();
+            let pConfig = getPlasmoidConfig();
             if (pConfig) {
                 pConfig.isEditing = true;
                 pConfig.editingRowsJson = editingRowsJsonHolder.text;
@@ -142,7 +149,7 @@ KCM.SimpleKCM {
             editingFontFamilyHolder.text = "";
             editingBgTypeHolder.value = -1;
             editingBgColorHolder.text = "";
-            var pConfig = getPlasmoidConfig();
+            let pConfig = getPlasmoidConfig();
             if (pConfig) {
                 pConfig.isEditing = false;
                 pConfig.editingRowsJson = "";
@@ -160,13 +167,14 @@ KCM.SimpleKCM {
             return ;
 
         try {
-            var pConfig = getPlasmoidConfig();
+            let pConfig = getPlasmoidConfig();
             if (pConfig) {
                 pConfig.rowsJson = rowsJsonHolder.text;
                 pConfig.widgetId = (typeof widgetIdInput !== "undefined" && widgetIdInput) ? widgetIdInput.text : cfg_widgetId;
                 pConfig.fontFamily = (typeof fontCombo !== "undefined" && fontCombo && fontCombo.selectedFont) ? fontCombo.selectedFont : cfg_fontFamily;
                 pConfig.bgType = (typeof bgTypeCombo !== "undefined" && bgTypeCombo && bgTypeCombo.currentIndex !== undefined) ? bgTypeCombo.currentIndex : cfg_bgType;
                 pConfig.bgColor = (typeof bgColorInput !== "undefined" && bgColorInput && bgColorInput.text) ? bgColorInput.text : cfg_bgColor;
+                pConfig.panelPadding = cfg_panelPadding;
             }
         } catch (e) {
             console.warn("KCM: syncToPlasmoidConfig failed: " + e.message);
@@ -177,9 +185,9 @@ KCM.SimpleKCM {
         if (!fontName || typeof fontName !== "string" || fontName.trim() === "")
             return ;
 
-        var name = fontName.trim();
-        var foundInShared = false;
-        for (var i = 0; i < sharedFontModel.count; i++) {
+        let name = fontName.trim();
+        let foundInShared = false;
+        for (let i = 0; i < sharedFontModel.count; i++) {
             if (sharedFontModel.get(i).fontName.toLowerCase() === name.toLowerCase()) {
                 foundInShared = true;
                 break;
@@ -191,8 +199,8 @@ KCM.SimpleKCM {
                 "fontName": name
             });
 
-        var foundInOnly = false;
-        for (var j = 0; j < sharedFontOnlyModel.count; j++) {
+        let foundInOnly = false;
+        for (let j = 0; j < sharedFontOnlyModel.count; j++) {
             if (sharedFontOnlyModel.get(j).fontName.toLowerCase() === name.toLowerCase()) {
                 foundInOnly = true;
                 break;
@@ -210,21 +218,21 @@ KCM.SimpleKCM {
         if (sharedFontModel.count > 10)
             return ;
  // Already populated
-        var rawFonts = Qt.fontFamilies();
-        var seen = {
+        let rawFonts = Qt.fontFamilies();
+        let seen = {
         };
-        var cleanList = [];
-        var weightSuffixRegex = /\s+(Thin|ExtraLight|UltraLight|Light|Book|Regular|Medium|SemiBold|DemiBold|Bold|ExtraBold|UltraBold|Black|Heavy|Hair|Four|Eight)$/i;
+        let cleanList = [];
+        let weightSuffixRegex = /\s+(Thin|ExtraLight|UltraLight|Light|Book|Regular|Medium|SemiBold|DemiBold|Bold|ExtraBold|UltraBold|Black|Heavy|Hair|Four|Eight)$/i;
         // Preserve any preselected fonts already added to sharedFontModel
-        for (var s = 0; s < sharedFontModel.count; s++) {
-            var sf = sharedFontModel.get(s).fontName.trim();
+        for (let s = 0; s < sharedFontModel.count; s++) {
+            let sf = sharedFontModel.get(s).fontName.trim();
             if (sf) {
                 seen[sf.toLowerCase()] = true;
                 cleanList.push(sf);
             }
         }
-        for (var j = 0; j < rawFonts.length; j++) {
-            var fontName = rawFonts[j].trim();
+        for (let j = 0; j < rawFonts.length; j++) {
+            let fontName = rawFonts[j].trim();
             if (!fontName)
                 continue;
 
@@ -232,14 +240,14 @@ KCM.SimpleKCM {
             if (fontName.indexOf("Noto ") === 0 && fontName !== "Noto Sans" && fontName !== "Noto Serif" && fontName !== "Noto Mono" && fontName !== "Noto Color Emoji")
                 continue;
 
-            var match = fontName.match(weightSuffixRegex);
+            let match = fontName.match(weightSuffixRegex);
             if (match) {
-                var baseName = fontName.substring(0, match.index).trim();
+                let baseName = fontName.substring(0, match.index).trim();
                 if (seen[baseName.toLowerCase()])
                     continue;
 
             }
-            var key = fontName.toLowerCase();
+            let key = fontName.toLowerCase();
             if (!seen[key]) {
                 seen[key] = true;
                 cleanList.push(fontName);
@@ -247,8 +255,8 @@ KCM.SimpleKCM {
         }
         // Ultra-fast case-insensitive string sort
         cleanList.sort(function(a, b) {
-            var la = a.toLowerCase();
-            var lb = b.toLowerCase();
+            let la = a.toLowerCase();
+            let lb = b.toLowerCase();
             return la < lb ? -1 : (la > lb ? 1 : 0);
         });
         sharedFontModel.clear();
@@ -257,8 +265,8 @@ KCM.SimpleKCM {
             "text": "(Default)",
             "fontName": ""
         });
-        for (var k = 0; k < cleanList.length; k++) {
-            var fn = cleanList[k];
+        for (let k = 0; k < cleanList.length; k++) {
+            let fn = cleanList[k];
             sharedFontModel.append({
                 "text": fn,
                 "fontName": fn
@@ -275,159 +283,18 @@ KCM.SimpleKCM {
             if (cfg_rowsJson && cfg_rowsJson.length > 0)
                 rowsList = JSON.parse(cfg_rowsJson);
             else
-                rowsList = [{
-                    "format": "dddd",
-                    "align": "center",
-                    "fontSize": 18,
-                    "color": "#ffffff",
-                    "effectColor": "",
-                    "weight": "400",
-                    "effect": "none",
-                    "opacity": 1,
-                    "timeZone": ""
-                }, {
-                    "format": "do [of] mmm yyy",
-                    "align": "center",
-                    "fontSize": 28,
-                    "color": "#ffffff",
-                    "effectColor": "",
-                    "weight": "400",
-                    "effect": "none",
-                    "opacity": 1,
-                    "timeZone": ""
-                }, {
-                    "format": "H:i",
-                    "align": "center",
-                    "fontSize": 48,
-                    "color": "#ffffff",
-                    "weight": "600",
-                    "effect": "none",
-                    "opacity": 1,
-                    "timeZone": ""
-                }];
+                rowsList = WidgetHelpers.getDefaultRows();
         } catch (e) {
             rowsList = [];
         }
         ensureFontInModels(cfg_fontFamily);
         rowsModel.clear();
-        for (var i = 0; i < rowsList.length; i++) {
-            var item = rowsList[i];
+        for (let i = 0; i < rowsList.length; i++) {
+            let item = WidgetHelpers.normalizeLoadedRow(rowsList[i]);
+            if (!item)
+                continue;
             if (item.fontFamily)
                 ensureFontInModels(item.fontFamily);
-
-            if (!item.effect)
-                item.effect = item.glow ? "glow" : "none";
-
-            if (item.opacity === undefined)
-                item.opacity = 1;
-
-            if (!item.effectColor)
-                item.effectColor = "";
-
-            if (!item.timeZone)
-                item.timeZone = "";
-
-            if (!item.weight)
-                item.weight = "400";
-
-            if (!item.fontFamily)
-                item.fontFamily = "";
-
-            var offX = item.offsetWidth !== undefined ? item.offsetWidth : (item.offsetX !== undefined ? item.offsetX : 0);
-            var offY = item.offsetHeight !== undefined ? item.offsetHeight : (item.topMargin !== undefined ? item.topMargin : 0);
-            item.offsetWidth = offX;
-            item.offsetX = offX;
-            item.offsetHeight = offY;
-            item.topMargin = offY;
-            if (item.rotation === undefined)
-                item.rotation = 0;
-
-            if (item.letterSpacing === undefined)
-                item.letterSpacing = 0;
-
-            if (item.effectSize === undefined)
-                item.effectSize = 2;
-
-            if (!item.clickCommand)
-                item.clickCommand = "";
-
-            if (!item.scriptCommand)
-                item.scriptCommand = "";
-
-            if (item.scriptInterval === undefined || item.scriptInterval === null)
-                item.scriptInterval = 5000;
-
-            if (!item.scriptPrefix)
-                item.scriptPrefix = "";
-
-            if (!item.scriptSuffix)
-                item.scriptSuffix = "";
-
-            if (!item.scriptRegex)
-                item.scriptRegex = "";
-
-            var isSh = (item.isShape === true || item.isShape === "true") && (!item.format || item.format === "");
-            item.isShape = isSh;
-            if (isSh) {
-                if (!item.shapeType)
-                    item.shapeType = "circle";
-
-                if (item.shapeWidth === undefined)
-                    item.shapeWidth = 100;
-
-                if (item.shapeHeight === undefined)
-                    item.shapeHeight = 100;
-
-                if (!item.color)
-                    item.color = "#3b82f6";
-
-                item.format = "";
-                item.showTimeZone = false;
-                item.showLocale = false;
-                item.showFontFamily = false;
-                item.showWeight = false;
-                item.showLetterSpacing = false;
-            } else {
-                item.isShape = false;
-                item.shapeType = "";
-                if (!item.format)
-                    item.format = "dddd";
-
-            }
-            item.fromCenter = (item.fromCenter === true || item.fromCenter === "true");
-            item.showTimeZone = !item.isShape && item.timeZone !== "";
-            item.showLocale = !item.isShape && item.locale !== "";
-            item.showClickCommand = item.clickCommand !== "";
-            item.showScriptCommand = item.scriptCommand !== "";
-            item.showFontFamily = !item.isShape && item.fontFamily !== "";
-            item.showWeight = !item.isShape && String(item.weight) !== "400";
-            item.showAlign = item.align !== undefined && item.align !== "center";
-            item.showOpacity = item.opacity !== 1;
-            item.showOffsets = (offX !== 0 || offY !== 0 || item.fromCenter === true);
-            item.showRotation = item.rotation !== 0;
-            item.showEffect = item.effect !== "none";
-            if (item.effectOpacity === undefined)
-                item.effectOpacity = 1;
-
-            if (item.fillType === undefined)
-                item.fillType = 1;
-
-            if (!item.fillFile)
-                item.fillFile = "";
-
-            if (item.overlayType === undefined)
-                item.overlayType = 0;
-
-            if (!item.overlayColor)
-                item.overlayColor = "#000000";
-
-            if (item.overlayOpacity === undefined)
-                item.overlayOpacity = 0.5;
-
-            if (!item.overlayFile)
-                item.overlayFile = "";
-
-            item.showOverlay = (item.showOverlay === true || item.showOverlay === "true" || item.overlayType !== 0);
             rowsModel.append(item);
         }
         isLoaded = true;
@@ -435,10 +302,10 @@ KCM.SimpleKCM {
     }
 
     function cleanStockDefaults() {
-        for (var i = 0; i < rowsModel.count; i++) {
-            var item = rowsModel.get(i);
-            var offX = item.offsetWidth !== undefined ? item.offsetWidth : (item.offsetX || 0);
-            var offY = item.offsetHeight !== undefined ? item.offsetHeight : (item.topMargin || 0);
+        for (let i = 0; i < rowsModel.count; i++) {
+            let item = rowsModel.get(i);
+            let offX = item.offsetWidth !== undefined ? item.offsetWidth : (item.offsetX || 0);
+            let offY = item.offsetHeight !== undefined ? item.offsetHeight : (item.topMargin || 0);
             if (offX === 0 && offY === 0 && !item.fromCenter)
                 rowsModel.setProperty(i, "showOffsets", false);
 
@@ -472,8 +339,8 @@ KCM.SimpleKCM {
             if (!item.scriptCommand || item.scriptCommand === "")
                 rowsModel.setProperty(i, "showScriptCommand", false);
 
-            if (!item.effect || item.effect === "none")
-                rowsModel.setProperty(i, "showEffect", false);
+            let hasAnyEffect = WidgetHelpers.resolveRowEffects(item).length > 0;
+            rowsModel.setProperty(i, "showEffect", hasAnyEffect);
 
             if (item.fontFamily)
                 rowsModel.setProperty(i, "showFontFamily", true);
@@ -487,8 +354,6 @@ KCM.SimpleKCM {
             if (item.opacity !== undefined && item.opacity !== 1)
                 rowsModel.setProperty(i, "showOpacity", true);
 
-            if (item.effect && item.effect !== "none")
-                rowsModel.setProperty(i, "showEffect", true);
 
             if (item.overlayType && item.overlayType !== 0)
                 rowsModel.setProperty(i, "showOverlay", true);
@@ -520,80 +385,7 @@ KCM.SimpleKCM {
     }
 
     function serializeRowItem(item) {
-        var offX = item.showOffsets ? (item.offsetWidth !== undefined ? item.offsetWidth : (item.offsetX || 0)) : 0;
-        var offY = item.showOffsets ? (item.offsetHeight !== undefined ? item.offsetHeight : (item.topMargin || 0)) : 0;
-        if (item.isShape)
-            return {
-                "rowId": item.rowId !== undefined ? item.rowId : "",
-                "isShape": true,
-                "shapeType": item.shapeType || "circle",
-                "shapeWidth": item.shapeWidth || 100,
-                "shapeHeight": item.shapeHeight || 100,
-                "color": item.color || "#3b82f6",
-                "align": item.showAlign ? (item.align || "center") : "center",
-                "opacity": item.showOpacity && item.opacity !== undefined ? item.opacity : 1,
-                "fillType": item.fillType !== undefined ? item.fillType : 1,
-                "fillFile": item.fillFile || "",
-                "offsetWidth": item.showOffsets ? offX : 0,
-                "offsetHeight": item.showOffsets ? offY : 0,
-                "offsetX": item.showOffsets ? offX : 0,
-                "topMargin": item.showOffsets ? offY : 0,
-                "fromCenter": item.showOffsets && (item.fromCenter === true || item.fromCenter === "true"),
-                "rotation": item.rotation !== undefined ? item.rotation : 0,
-                "effect": item.showEffect ? (item.effect || "none") : "none",
-                "effectColor": item.showEffect ? (item.effectColor || "") : "",
-                "effectSize": item.showEffect && item.effectSize !== undefined ? item.effectSize : 2,
-                "effectOpacity": item.showEffect && item.effectOpacity !== undefined ? item.effectOpacity : 1,
-                "clickCommand": item.showClickCommand ? (item.clickCommand || "") : "",
-                "scriptCommand": item.showScriptCommand ? (item.scriptCommand || "") : "",
-                "scriptInterval": item.showScriptCommand ? (item.scriptInterval !== undefined ? item.scriptInterval : 5000) : 5000,
-                "scriptPrefix": item.showScriptCommand ? (item.scriptPrefix || "") : "",
-                "scriptSuffix": item.showScriptCommand ? (item.scriptSuffix || "") : "",
-                "scriptRegex": item.showScriptCommand ? (item.scriptRegex || "") : "",
-                "overlayType": item.showOverlay ? (item.overlayType !== undefined ? item.overlayType : 0) : 0,
-                "overlayColor": item.showOverlay ? (item.overlayColor || "#000000") : "#000000",
-                "overlayOpacity": item.showOverlay && item.overlayOpacity !== undefined ? item.overlayOpacity : 0.5,
-                "overlayFile": item.showOverlay ? (item.overlayFile || "") : "",
-                "showOverlay": item.showOverlay === true
-            };
-        else
-            return {
-                "rowId": item.rowId !== undefined ? item.rowId : "",
-                "format": item.format || "",
-                "fontFamily": item.showFontFamily ? (item.fontFamily || "") : "",
-                "align": item.showAlign ? (item.align || "center") : "center",
-                "fontSize": item.fontSize || 24,
-                "color": item.color || "#ffffff",
-                "fillType": item.fillType !== undefined ? item.fillType : 1,
-                "fillFile": item.fillFile || "",
-                "effectColor": item.showEffect ? (item.effectColor || "") : "",
-                "weight": item.showWeight ? String(item.weight || "400") : "400",
-                "effect": item.showEffect ? (item.effect || "none") : "none",
-                "opacity": item.showOpacity && item.opacity !== undefined ? item.opacity : 1,
-                "offsetWidth": item.showOffsets ? offX : 0,
-                "offsetHeight": item.showOffsets ? offY : 0,
-                "offsetX": item.showOffsets ? offX : 0,
-                "topMargin": item.showOffsets ? offY : 0,
-                "fromCenter": item.showOffsets && (item.fromCenter === true || item.fromCenter === "true"),
-                "rotation": item.rotation !== undefined ? item.rotation : 0,
-                "letterSpacing": item.showLetterSpacing && item.letterSpacing !== undefined ? item.letterSpacing : 0,
-                "effectSize": item.showEffect && item.effectSize !== undefined ? item.effectSize : 2,
-                "effectOpacity": item.showEffect && item.effectOpacity !== undefined ? item.effectOpacity : 1,
-                "timeZone": item.showTimeZone ? (item.timeZone || "") : "",
-                "locale": item.showLocale ? (item.locale || "") : "",
-                "clickCommand": item.showClickCommand ? (item.clickCommand || "") : "",
-                "scriptCommand": item.showScriptCommand ? (item.scriptCommand || "") : "",
-                "scriptInterval": item.showScriptCommand ? (item.scriptInterval !== undefined ? item.scriptInterval : 5000) : 5000,
-                "scriptPrefix": item.showScriptCommand ? (item.scriptPrefix || "") : "",
-                "scriptSuffix": item.showScriptCommand ? (item.scriptSuffix || "") : "",
-                "scriptRegex": item.showScriptCommand ? (item.scriptRegex || "") : "",
-                "glow": item.showEffect && item.effect === "glow",
-                "overlayType": item.showOverlay ? (item.overlayType !== undefined ? item.overlayType : 0) : 0,
-                "overlayColor": item.showOverlay ? (item.overlayColor || "#000000") : "#000000",
-                "overlayOpacity": item.showOverlay && item.overlayOpacity !== undefined ? item.overlayOpacity : 0.5,
-                "overlayFile": item.showOverlay ? (item.overlayFile || "") : "",
-                "showOverlay": item.showOverlay === true
-            };
+        return WidgetHelpers.serializeRowItem(item);
     }
 
     function saveRowsToJson(skipMarkChanged) {
@@ -610,11 +402,11 @@ KCM.SimpleKCM {
         if (!isLoaded)
             return ;
 
-        var arr = [];
-        for (var i = 0; i < rowsModel.count; i++) {
+        let arr = [];
+        for (let i = 0; i < rowsModel.count; i++) {
             arr.push(serializeRowItem(rowsModel.get(i)));
         }
-        var jsonStr = JSON.stringify(arr);
+        let jsonStr = JSON.stringify(arr);
         isSaving = true;
         rowsJsonHolder.text = jsonStr;
         pushLiveEditingState(jsonStr);
@@ -629,11 +421,11 @@ KCM.SimpleKCM {
         if (!isLoaded)
             return ;
 
-        var arr = [];
-        for (var i = 0; i < rowsModel.count; i++) {
+        let arr = [];
+        for (let i = 0; i < rowsModel.count; i++) {
             arr.push(serializeRowItem(rowsModel.get(i)));
         }
-        var jsonStr = JSON.stringify(arr);
+        let jsonStr = JSON.stringify(arr);
         isSaving = true;
         rowsJsonHolder.text = jsonStr;
         syncToPlasmoidConfig();
@@ -642,11 +434,11 @@ KCM.SimpleKCM {
     }
 
     function getExportPresetJson() {
-        var rowsArr = [];
-        for (var i = 0; i < rowsModel.count; i++) {
+        let rowsArr = [];
+        for (let i = 0; i < rowsModel.count; i++) {
             rowsArr.push(serializeRowItem(rowsModel.get(i)));
         }
-        var preset = {
+        let preset = {
             "generator": "Custom Calendar & Clock Plasmoid",
             "version": "1.3.0",
             "fontFamily": fontCombo.selectedFont,
@@ -658,55 +450,24 @@ KCM.SimpleKCM {
     }
 
     function applyImportedJson(jsonText) {
-        try {
-            if (!jsonText || jsonText.trim().length === 0) {
-                importPresetDialog.statusMessage = i18n("Please paste or select a valid JSON preset.");
-                importPresetDialog.isError = true;
-                return ;
-            }
-            var data = JSON.parse(jsonText);
-            var targetRows = [];
-            if (Array.isArray(data)) {
-                targetRows = data;
-            } else if (typeof data === "object" && data !== null) {
-                if (data.rows && Array.isArray(data.rows))
-                    targetRows = data.rows;
-
-            } else {
-                importPresetDialog.statusMessage = i18n("Invalid JSON format.");
-                importPresetDialog.isError = true;
-                return ;
-            }
-            if (!targetRows || targetRows.length === 0) {
-                importPresetDialog.statusMessage = i18n("No valid rows found in JSON preset.");
-                importPresetDialog.isError = true;
-                return ;
-            }
-            var commandsFound = [];
-            for (var c = 0; c < targetRows.length; c++) {
-                var rCmd = targetRows[c].clickCommand;
-                if (rCmd && typeof rCmd === "string" && rCmd.trim().length > 0)
-                    commandsFound.push({
-                        "rowIndex": c + 1,
-                        "fmt": targetRows[c].format || "Shape",
-                        "cmd": rCmd.trim()
-                    });
-
-            }
-            var payload = {
-                "data": data,
-                "targetRows": targetRows,
-                "commands": commandsFound
-            };
-            if (commandsFound.length > 0) {
-                configPage.pendingImportPayload = payload;
-                commandSecurityAuditDialog.open();
-            } else {
-                executeImportData(payload, true);
-            }
-        } catch (e) {
-            importPresetDialog.statusMessage = i18n("JSON Parsing Error: ") + e.message;
-            importPresetDialog.isError = true;
+        let audit = WidgetHelpers.auditImportedPreset(jsonText);
+        if (!audit.ok) {
+            if (audit.errorKey === "empty")
+                presetDialogs.setImportStatus(i18n("Please paste or select a valid JSON preset."), true);
+            else if (audit.errorKey === "parse")
+                presetDialogs.setImportStatus(i18n("JSON Parsing Error: ") + audit.errorMessage, true);
+            else if (audit.errorKey === "format")
+                presetDialogs.setImportStatus(i18n("Invalid JSON format."), true);
+            else
+                presetDialogs.setImportStatus(i18n("No valid rows found in JSON preset."), true);
+            return ;
+        }
+        let payload = audit.payload;
+        if (payload.commands.length > 0) {
+            configPage.pendingImportPayload = payload;
+            presetDialogs.openSecurityAudit();
+        } else {
+            executeImportData(payload, true);
         }
     }
 
@@ -715,12 +476,10 @@ KCM.SimpleKCM {
             return ;
 
         try {
-            var data = payload.data;
-            var targetRows = payload.targetRows;
+            let data = payload.data;
+            let targetRows = payload.targetRows;
             if (!keepCommands) {
-                for (var i = 0; i < targetRows.length; i++) {
-                    targetRows[i].clickCommand = "";
-                }
+                WidgetHelpers.stripClickCommands(targetRows);
             }
             if (typeof data === "object" && !Array.isArray(data) && data !== null) {
                 if (data.fontFamily !== undefined && data.fontFamily !== "")
@@ -736,28 +495,24 @@ KCM.SimpleKCM {
             cfg_rowsJson = JSON.stringify(targetRows);
             loadRowsFromJson();
             save();
-            importPresetDialog.statusMessage = i18n("Preset applied successfully!");
-            importPresetDialog.isError = false;
-            importPresetDialog.close();
+            presetDialogs.setImportStatus(i18n("Preset applied successfully!"), false);
+            presetDialogs.closeImport();
             configPage.pendingImportPayload = null;
         } catch (e) {
-            importPresetDialog.statusMessage = i18n("Error applying preset: ") + e.message;
-            importPresetDialog.isError = true;
+            presetDialogs.setImportStatus(i18n("Error applying preset: ") + e.message, true);
         }
     }
 
     function readJsonFile(fileUrl) {
-        var xhr = new XMLHttpRequest();
+        let xhr = new XMLHttpRequest();
         xhr.open("GET", fileUrl, true);
         xhr.onreadystatechange = function() {
             if (xhr.readyState === XMLHttpRequest.DONE) {
                 if (xhr.status === 200 || xhr.status === 0) {
-                    importJsonArea.text = xhr.responseText;
-                    importPresetDialog.statusMessage = i18n("File loaded. Click 'Apply Preset' to import.");
-                    importPresetDialog.isError = false;
+                    presetDialogs.setImportText(xhr.responseText);
+                    presetDialogs.setImportStatus(i18n("File loaded. Click 'Apply Preset' to import."), false);
                 } else {
-                    importPresetDialog.statusMessage = i18n("Failed to read file.");
-                    importPresetDialog.isError = true;
+                    presetDialogs.setImportStatus(i18n("Failed to read file."), true);
                 }
             }
         };
@@ -765,12 +520,12 @@ KCM.SimpleKCM {
     }
 
     function writeJsonFile(fileUrl, content) {
-        var xhr = new XMLHttpRequest();
+        let xhr = new XMLHttpRequest();
         xhr.open("PUT", fileUrl, true);
         xhr.onreadystatechange = function() {
             if (xhr.readyState === XMLHttpRequest.DONE) {
                 if (xhr.status === 200 || xhr.status === 0)
-                    exportPresetDialog.title = i18n("Export Design Preset (Saved!)");
+                    presetDialogs.markExportSaved();
 
             }
         };
@@ -826,6 +581,12 @@ KCM.SimpleKCM {
         id: widgetPaddingHolder
 
         property int value: 16
+    }
+
+    QtObject {
+        id: panelPaddingHolder
+
+        property int value: 8
     }
 
     QtObject {
@@ -991,179 +752,26 @@ KCM.SimpleKCM {
         }
     }
 
-    Dialog {
-        id: exportPresetDialog
+    PresetDialogs {
+        id: presetDialogs
 
-        title: i18n("Export Design Preset")
-        modal: true
-        anchors.centerIn: parent
-        width: Math.min(configPage.width * 0.9, 580)
-        height: Math.min(configPage.height * 0.9, 420)
-        standardButtons: Dialog.Close
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 8
-
-            Label {
-                text: i18n("Copy this JSON preset snippet to share your design with others:")
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-            }
-
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                TextEdit {
-                    id: exportJsonArea
-
-                    font.family: "Monospace"
-                    font.pixelSize: 12
-                    wrapMode: TextEdit.Wrap
-                    readOnly: true
-                    selectByMouse: true
-                    color: Kirigami.Theme.textColor
-                }
-
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Button {
-                    text: i18n("📋 Copy to Clipboard")
-                    icon.name: "edit-copy"
-                    onClicked: {
-                        exportJsonArea.selectAll();
-                        exportJsonArea.copy();
-                        copyNotification.visible = true;
-                    }
-                }
-
-                Label {
-                    id: copyNotification
-
-                    text: i18n("Copied!")
-                    color: Kirigami.Theme.positiveTextColor
-                    visible: false
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: i18n("📂 Save to File...")
-                    icon.name: "document-save-as"
-                    onClicked: {
-                        exportFileDialog.open();
-                    }
-                }
-
-            }
-
+        hostWidth: configPage.width
+        hostHeight: configPage.height
+        pendingCommands: configPage.pendingImportPayload ? configPage.pendingImportPayload.commands : []
+        onApplyImportRequested: function(jsonText) {
+            configPage.applyImportedJson(jsonText);
         }
-
-    }
-
-    Dialog {
-        id: importPresetDialog
-
-        property string statusMessage: ""
-        property bool isError: false
-
-        title: i18n("Import Design Preset")
-        modal: true
-        anchors.centerIn: parent
-        width: Math.min(configPage.width * 0.9, 580)
-        height: Math.min(configPage.height * 0.9, 420)
-        standardButtons: Dialog.Close
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 8
-
-            Label {
-                text: i18n("Paste a JSON preset string below or load from a file:")
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-            }
-
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                TextEdit {
-                    id: importJsonArea
-
-                    font.family: "Monospace"
-                    font.pixelSize: 12
-                    wrapMode: TextEdit.Wrap
-                    selectByMouse: true
-                    color: Kirigami.Theme.textColor
-                }
-
-            }
-
-            Label {
-                text: importPresetDialog.statusMessage
-                color: importPresetDialog.isError ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.positiveTextColor
-                visible: importPresetDialog.statusMessage.length > 0
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Button {
-                    text: i18n("📂 Load from File...")
-                    icon.name: "document-open"
-                    onClicked: {
-                        importFileDialog.open();
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: i18n("🚀 Apply Preset")
-                    icon.name: "dialog-ok-apply"
-                    highlighted: true
-                    onClicked: {
-                        applyImportedJson(importJsonArea.text);
-                    }
-                }
-
-            }
-
+        onImportFileSelected: function(fileUrl) {
+            configPage.readJsonFile(fileUrl);
         }
-
-    }
-
-    FileDialog {
-        id: importFileDialog
-
-        title: i18n("Open Preset File")
-        fileMode: FileDialog.OpenFile
-        nameFilters: [i18n("JSON Files (*.json)"), i18n("All Files (*)")]
-        onAccepted: {
-            readJsonFile(selectedFile);
+        onExportFileSelected: function(fileUrl, jsonText) {
+            configPage.writeJsonFile(fileUrl, jsonText);
         }
-    }
-
-    FileDialog {
-        id: exportFileDialog
-
-        title: i18n("Save Preset File")
-        fileMode: FileDialog.SaveFile
-        nameFilters: [i18n("JSON Files (*.json)"), i18n("All Files (*)")]
-        currentFile: "custom-calendar-preset.json"
-        onAccepted: {
-            writeJsonFile(selectedFile, exportJsonArea.text);
+        onAuditCancelled: {
+            configPage.pendingImportPayload = null;
+        }
+        onAuditConfirmed: function(keepCommands) {
+            configPage.executeImportData(configPage.pendingImportPayload, keepCommands);
         }
     }
 
@@ -1174,7 +782,7 @@ KCM.SimpleKCM {
         fileMode: FileDialog.OpenFile
         nameFilters: [i18n("Media Files (*.png *.jpg *.jpeg *.gif *.webp *.mp4 *.webm *.ogv *.mov *.avi *.3gp *.mkv)"), i18n("Image Files (*.png *.jpg *.jpeg *.gif *.webp)"), i18n("Video Files (*.mp4 *.webm *.ogv *.mov *.avi *.3gp *.mkv)"), i18n("All Files (*)")]
         onAccepted: {
-            var path = String(selectedFile);
+            let path = String(selectedFile);
             if (configPage.activeRowIndexForFileDialog !== -1) {
                 rowsModel.setProperty(configPage.activeRowIndexForFileDialog, "overlayFile", path);
                 rowsModel.saveToJson();
@@ -1194,133 +802,13 @@ KCM.SimpleKCM {
         fileMode: FileDialog.OpenFile
         nameFilters: [i18n("Media Files (*.png *.jpg *.jpeg *.gif *.webp *.mp4 *.webm *.ogv *.mov *.avi *.3gp *.mkv)"), i18n("Image Files (*.png *.jpg *.jpeg *.gif *.webp)"), i18n("Video Files (*.mp4 *.webm *.ogv *.mov *.avi *.3gp *.mkv)"), i18n("All Files (*)")]
         onAccepted: {
-            var path = String(selectedFile);
+            let path = String(selectedFile);
             if (configPage.activeRowIndexForFileDialog !== -1) {
                 rowsModel.setProperty(configPage.activeRowIndexForFileDialog, "fillFile", path);
                 rowsModel.saveToJson();
                 configPage.activeRowIndexForFileDialog = -1;
             }
         }
-    }
-
-    Dialog {
-        id: commandSecurityAuditDialog
-
-        title: i18n("⚠️ Security Review: Executable Commands Detected")
-        modal: true
-        anchors.centerIn: parent
-        width: Math.min(configPage.width * 0.95, 580)
-        height: Math.min(configPage.height * 0.95, 450)
-        standardButtons: Dialog.NoButton
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 10
-
-            Label {
-                text: i18n("The imported layout contains custom shell commands that will execute when rows are clicked. Please review them carefully:")
-                wrapMode: Text.WordWrap
-                font.bold: true
-                color: Kirigami.Theme.warningTextColor
-                Layout.fillWidth: true
-            }
-
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                ListView {
-                    id: auditCommandsListView
-
-                    model: configPage.pendingImportPayload ? configPage.pendingImportPayload.commands : []
-                    clip: true
-                    spacing: 6
-
-                    delegate: Rectangle {
-                        width: auditCommandsListView.width
-                        implicitHeight: col.implicitHeight + 12
-                        color: Kirigami.Theme.alternateBackgroundColor
-                        border.color: Kirigami.Theme.focusColor
-                        radius: 6
-
-                        Column {
-                            id: col
-
-                            anchors.fill: parent
-                            anchors.margins: 6
-                            spacing: 4
-
-                            Text {
-                                text: "Row " + modelData.rowIndex + " ('" + modelData.fmt + "')"
-                                color: Kirigami.Theme.disabledTextColor
-                                font.pixelSize: 11
-                                font.bold: true
-                            }
-
-                            Text {
-                                text: modelData.cmd
-                                color: Kirigami.Theme.negativeTextColor
-                                font.family: "Monospace"
-                                font.pixelSize: 12
-                                wrapMode: Text.Wrap
-                                width: parent.width
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            Label {
-                text: i18n("Do you trust the author of this preset and want to enable these click commands?")
-                wrapMode: Text.WordWrap
-                font.pixelSize: 12
-                Layout.fillWidth: true
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Button {
-                    text: i18n("Cancel Import")
-                    icon.name: "dialog-cancel"
-                    onClicked: {
-                        commandSecurityAuditDialog.close();
-                        configPage.pendingImportPayload = null;
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: i18n("Import (Strip Commands)")
-                    icon.name: "edit-clear"
-                    onClicked: {
-                        configPage.executeImportData(configPage.pendingImportPayload, false);
-                        commandSecurityAuditDialog.close();
-                    }
-                }
-
-                Button {
-                    text: i18n("Trust & Enable Commands")
-                    icon.name: "security-high"
-                    highlighted: true
-                    onClicked: {
-                        configPage.executeImportData(configPage.pendingImportPayload, true);
-                        commandSecurityAuditDialog.close();
-                    }
-                }
-
-            }
-
-        }
-
     }
 
     Timer {
@@ -1336,16 +824,16 @@ KCM.SimpleKCM {
         id: rowsModel
 
         function getNextRowId() {
-            var maxId = -1;
-            for (var i = 0; i < count; i++) {
-                var item = get(i);
-                var curId = parseInt(item.rowId, 10);
+            let maxId = -1;
+            for (let i = 0; i < count; i++) {
+                let item = get(i);
+                let curId = parseInt(item.rowId, 10);
                 if (!isNaN(curId) && curId > maxId) maxId = curId;
             }
-            var candidateId = maxId + 1;
+            let candidateId = maxId + 1;
             while (true) {
-                var collision = false;
-                for (var j = 0; j < count; j++) {
+                let collision = false;
+                for (let j = 0; j < count; j++) {
                     if (String(get(j).rowId) === String(candidateId)) {
                         collision = true;
                         break;
@@ -1366,9 +854,9 @@ KCM.SimpleKCM {
 
         function duplicateRow(idx) {
             if (idx >= 0 && idx < count) {
-                var original = rowsModel.get(idx);
-                var copyObj = {};
-                for (var key in original) {
+                let original = rowsModel.get(idx);
+                let copyObj = {};
+                for (let key in original) {
                     if (key !== "_id" && typeof original[key] !== "function") {
                         copyObj[key] = original[key];
                     }
@@ -1420,9 +908,7 @@ KCM.SimpleKCM {
                 text: i18n("📤 Export Preset")
                 icon.name: "document-export"
                 onClicked: {
-                    exportJsonArea.text = getExportPresetJson();
-                    copyNotification.visible = false;
-                    exportPresetDialog.open();
+                    presetDialogs.openExport(getExportPresetJson());
                 }
             }
 
@@ -1430,9 +916,7 @@ KCM.SimpleKCM {
                 text: i18n("📥 Import Preset")
                 icon.name: "document-import"
                 onClicked: {
-                    importJsonArea.text = "";
-                    importPresetDialog.statusMessage = "";
-                    importPresetDialog.open();
+                    presetDialogs.openImport();
                 }
             }
 
@@ -1477,11 +961,11 @@ KCM.SimpleKCM {
 
             Binding on currentIndex {
                 value: {
-                    var f = fontCombo.selectedFont;
+                    let f = fontCombo.selectedFont;
                     if (!f)
                         return 0;
 
-                    for (var m = 0; m < sharedFontOnlyModel.count; m++) {
+                    for (let m = 0; m < sharedFontOnlyModel.count; m++) {
                         if (sharedFontOnlyModel.get(m).fontName.toLowerCase() === f.toLowerCase())
                             return m;
 
@@ -1545,6 +1029,24 @@ KCM.SimpleKCM {
 
         }
 
+        RowLayout {
+            Kirigami.FormData.label: i18n("Panel Padding (px):")
+            visible: configPage.inPanel
+
+            SpinBox {
+                id: panelPaddingSpinBox
+                from: 0
+                to: 50
+                stepSize: 1
+                value: cfg_panelPadding
+                onValueModified: {
+                    panelPaddingHolder.value = value;
+                    pushLiveEditingState();
+                    markChanged();
+                }
+            }
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
@@ -1572,9 +1074,12 @@ KCM.SimpleKCM {
                             "align": "center",
                             "fontSize": 24,
                             "color": "#ffffff",
+                            "fillType": 1,
+                            "fillFile": "",
                             "effectColor": "",
                             "weight": "400",
                             "effect": "none",
+                            "effectsJson": "[]",
                             "opacity": 1,
                             "topMargin": 0,
                             "offsetX": 0,
@@ -1611,6 +1116,8 @@ KCM.SimpleKCM {
                             "shapeWidth": 100,
                             "shapeHeight": 100,
                             "color": "#3b82f6",
+                            "fillType": 1,
+                            "fillFile": "",
                             "align": "center",
                             "opacity": 1,
                             "topMargin": 0,
@@ -1618,6 +1125,7 @@ KCM.SimpleKCM {
                             "offsetWidth": 0,
                             "offsetHeight": 0,
                             "effect": "none",
+                            "effectsJson": "[]",
                             "effectColor": "",
                             "effectSize": 2,
                             "clickCommand": "",

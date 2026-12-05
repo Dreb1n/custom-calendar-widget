@@ -34,17 +34,247 @@ function setBoundedCache(cacheObj, key, value) {
   if (Object.prototype.hasOwnProperty.call(cacheObj, key)) {
     delete cacheObj[key];
   } else {
-    var count = 0;
-    var firstKey = null;
-    for (var k in cacheObj) {
-      if (firstKey === null) firstKey = k;
-      count++;
-    }
-    if (count >= MAX_CACHE_ENTRIES && firstKey !== null) {
-      delete cacheObj[firstKey];
+    const keys = Object.keys(cacheObj);
+    if (keys.length >= MAX_CACHE_ENTRIES) {
+      delete cacheObj[keys[0]];
     }
   }
   cacheObj[key] = value;
+}
+
+// System IANA tzdata Database (covers all ConfigData.js presets + common zones)
+const SYSTEM_TZ_DATA = {
+  "UTC": { "std": 0.0, "dst": 0.0, "rule": "NONE" },
+  "America/New_York": { "std": -5.0, "dst": -4.0, "rule": "US" },
+  "America/Chicago": { "std": -6.0, "dst": -5.0, "rule": "US" },
+  "America/Denver": { "std": -7.0, "dst": -6.0, "rule": "US" },
+  "America/Phoenix": { "std": -7.0, "dst": -7.0, "rule": "NONE" },
+  "America/Los_Angeles": { "std": -8.0, "dst": -7.0, "rule": "US" },
+  "America/Anchorage": { "std": -9.0, "dst": -8.0, "rule": "US" },
+  "Pacific/Honolulu": { "std": -10.0, "dst": -10.0, "rule": "NONE" },
+  "America/Toronto": { "std": -5.0, "dst": -4.0, "rule": "US" },
+  "America/Vancouver": { "std": -8.0, "dst": -7.0, "rule": "US" },
+  "America/Mexico_City": { "std": -6.0, "dst": -6.0, "rule": "NONE" },
+  "America/Sao_Paulo": { "std": -3.0, "dst": -3.0, "rule": "NONE" },
+  "America/Argentina/Buenos_Aires": { "std": -3.0, "dst": -3.0, "rule": "NONE" },
+  "America/Santiago": { "std": -4.0, "dst": -3.0, "rule": "CL" },
+  "America/Bogota": { "std": -5.0, "dst": -5.0, "rule": "NONE" },
+  "America/Lima": { "std": -5.0, "dst": -5.0, "rule": "NONE" },
+  "America/Caracas": { "std": -4.0, "dst": -4.0, "rule": "NONE" },
+  "Europe/London": { "std": 0.0, "dst": 1.0, "rule": "EU" },
+  "Europe/Dublin": { "std": 0.0, "dst": 1.0, "rule": "EU" },
+  "Europe/Paris": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Berlin": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Madrid": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Rome": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Amsterdam": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Brussels": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Zurich": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Vienna": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Stockholm": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Oslo": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Copenhagen": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Warsaw": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Prague": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Budapest": { "std": 1.0, "dst": 2.0, "rule": "EU" },
+  "Europe/Athens": { "std": 2.0, "dst": 3.0, "rule": "EU" },
+  "Europe/Helsinki": { "std": 2.0, "dst": 3.0, "rule": "EU" },
+  "Europe/Bucharest": { "std": 2.0, "dst": 3.0, "rule": "EU" },
+  "Europe/Kyiv": { "std": 2.0, "dst": 3.0, "rule": "EU" },
+  "Europe/Istanbul": { "std": 3.0, "dst": 3.0, "rule": "NONE" },
+  "Europe/Moscow": { "std": 3.0, "dst": 3.0, "rule": "NONE" },
+  "Asia/Tokyo": { "std": 9.0, "dst": 9.0, "rule": "NONE" },
+  "Asia/Seoul": { "std": 9.0, "dst": 9.0, "rule": "NONE" },
+  "Asia/Shanghai": { "std": 8.0, "dst": 8.0, "rule": "NONE" },
+  "Asia/Hong_Kong": { "std": 8.0, "dst": 8.0, "rule": "NONE" },
+  "Asia/Singapore": { "std": 8.0, "dst": 8.0, "rule": "NONE" },
+  "Asia/Taipei": { "std": 8.0, "dst": 8.0, "rule": "NONE" },
+  "Asia/Jakarta": { "std": 7.0, "dst": 7.0, "rule": "NONE" },
+  "Asia/Bangkok": { "std": 7.0, "dst": 7.0, "rule": "NONE" },
+  "Asia/Kolkata": { "std": 5.5, "dst": 5.5, "rule": "NONE" },
+  "Asia/Karachi": { "std": 5.0, "dst": 5.0, "rule": "NONE" },
+  "Asia/Dhaka": { "std": 6.0, "dst": 6.0, "rule": "NONE" },
+  "Asia/Dubai": { "std": 4.0, "dst": 4.0, "rule": "NONE" },
+  "Asia/Riyadh": { "std": 3.0, "dst": 3.0, "rule": "NONE" },
+  "Asia/Jerusalem": { "std": 2.0, "dst": 3.0, "rule": "EU" },
+  "Asia/Tehran": { "std": 3.5, "dst": 3.5, "rule": "NONE" },
+  "Asia/Qatar": { "std": 3.0, "dst": 3.0, "rule": "NONE" },
+  "Australia/Sydney": { "std": 10.0, "dst": 11.0, "rule": "AU" },
+  "Australia/Melbourne": { "std": 10.0, "dst": 11.0, "rule": "AU" },
+  "Australia/Adelaide": { "std": 9.5, "dst": 10.5, "rule": "AU" },
+  "Australia/Darwin": { "std": 9.5, "dst": 9.5, "rule": "NONE" },
+  "Australia/Brisbane": { "std": 10.0, "dst": 10.0, "rule": "NONE" },
+  "Australia/Perth": { "std": 8.0, "dst": 8.0, "rule": "NONE" },
+  "Australia/Hobart": { "std": 10.0, "dst": 11.0, "rule": "AU" },
+  "Australia/Lord_Howe": { "std": 10.5, "dst": 11.0, "rule": "AU" },
+  "Pacific/Auckland": { "std": 12.0, "dst": 13.0, "rule": "NZ" },
+  "Pacific/Fiji": { "std": 12.0, "dst": 12.0, "rule": "NONE" },
+  "Africa/Cairo": { "std": 2.0, "dst": 3.0, "rule": "EG" },
+  "Africa/Johannesburg": { "std": 2.0, "dst": 2.0, "rule": "NONE" },
+  "Africa/Lagos": { "std": 1.0, "dst": 1.0, "rule": "NONE" },
+  "Africa/Nairobi": { "std": 3.0, "dst": 3.0, "rule": "NONE" },
+  "Africa/Casablanca": { "std": 1.0, "dst": 1.0, "rule": "NONE" },
+  "Africa/Algiers": { "std": 1.0, "dst": 1.0, "rule": "NONE" }
+};
+
+const SYSTEM_TZ_LOWER = (function() {
+  var map = {};
+  for (var k in SYSTEM_TZ_DATA) {
+    if (Object.prototype.hasOwnProperty.call(SYSTEM_TZ_DATA, k)) {
+      map[k.toLowerCase()] = SYSTEM_TZ_DATA[k];
+    }
+  }
+  return map;
+})();
+
+const STATIC_TZ_MAP = {
+  "UTC": 0, "GMT": 0, "Z": 0, "ETC UTC": 0, "ETC GMT": 0, "UTC 0": 0, "GMT 0": 0,
+  "TOKYO": 9, "JST": 9, "JAPAN": 9, "ASIA TOKYO": 9,
+  "SEOUL": 9, "KST": 9, "KOREA": 9, "ASIA SEOUL": 9,
+  "SHANGHAI": 8, "BEIJING": 8, "HKT": 8, "SGT": 8, "CHINA": 8, "SINGAPORE": 8, "TAIPEI": 8, "JAKARTA": 7, "WIB": 7, "BANGKOK": 7, "ICT": 7,
+  "KOLKATA": 5.5, "CALCUTTA": 5.5, "IST": 5.5, "INDIA": 5.5,
+  "KARACHI": 5, "PKT": 5, "PAKISTAN": 5,
+  "DHAKA": 6, "BANGLADESH": 6,
+  "DUBAI": 4, "GST": 4, "UAE": 4,
+  "RIYADH": 3, "SAUDI ARABIA": 3, "AST": 3, "QATAR": 3, "MOSCOW": 3, "MSK": 3,
+  "SAO PAULO": -3, "BRASILIA": -3, "BRT": -3, "BRAZIL": -3, "BUENOS AIRES": -3, "ART": -3,
+  "MEXICO": -6, "MEXICO CITY": -6, "BOGOTA": -5, "COT": -5, "LIMA": -5, "PET": -5, "CARACAS": -4, "VET": -4,
+  "PERTH": 8, "AWST": 8,
+  "BRISBANE": 10,
+  "DARWIN": 9.5,
+  "PHOENIX": -7, "ARIZONA": -7
+};
+
+function isEUDST(date, year) {
+  var lastMar = new Date(Date.UTC(year, 3, 0));
+  var marDay = lastMar.getUTCDate() - lastMar.getUTCDay();
+  var lastOct = new Date(Date.UTC(year, 10, 0));
+  var octDay = lastOct.getUTCDate() - lastOct.getUTCDay();
+  var start = new Date(Date.UTC(year, 2, marDay, 1, 0, 0));
+  var end = new Date(Date.UTC(year, 9, octDay, 1, 0, 0));
+  return date >= start && date < end;
+}
+
+function isUSDST(date, year, stdOff, dstOff) {
+  var sOff = (stdOff !== undefined) ? stdOff : -5;
+  var dOff = (dstOff !== undefined) ? dstOff : -4;
+  var dMar1 = new Date(Date.UTC(year, 2, 1));
+  var marSun2 = (dMar1.getUTCDay() === 0 ? 1 : 8 - dMar1.getUTCDay()) + 7;
+  var dNov1 = new Date(Date.UTC(year, 10, 1));
+  var novSun1 = dNov1.getUTCDay() === 0 ? 1 : 8 - dNov1.getUTCDay();
+  var start = new Date(Date.UTC(year, 2, marSun2, 2, 0, 0) - sOff * 3600000);
+  var end = new Date(Date.UTC(year, 10, novSun1, 2, 0, 0) - dOff * 3600000);
+  return date >= start && date < end;
+}
+
+function isAustraliaDST(date, year, stdOff, dstOff) {
+  var sOff = (stdOff !== undefined) ? stdOff : 10;
+  var dOff = (dstOff !== undefined) ? dstOff : 11;
+  var dOct1 = new Date(Date.UTC(year, 9, 1));
+  var octSun1 = dOct1.getUTCDay() === 0 ? 1 : 8 - dOct1.getUTCDay();
+  var dApr1 = new Date(Date.UTC(year, 3, 1));
+  var aprSun1 = dApr1.getUTCDay() === 0 ? 1 : 8 - dApr1.getUTCDay();
+  var start = new Date(Date.UTC(year, 9, octSun1, 2, 0, 0) - sOff * 3600000);
+  var end = new Date(Date.UTC(year, 3, aprSun1, 3, 0, 0) - dOff * 3600000);
+  return date >= start || date < end;
+}
+
+function isNZDST(date, year) {
+  var lastSep = new Date(Date.UTC(year, 9, 0));
+  var sepSun = lastSep.getUTCDate() - lastSep.getUTCDay();
+  var dApr1 = new Date(Date.UTC(year, 3, 1));
+  var aprSun1 = dApr1.getUTCDay() === 0 ? 1 : 8 - dApr1.getUTCDay();
+  var start = new Date(Date.UTC(year, 8, sepSun, 2, 0, 0) - 12 * 3600000);
+  var end = new Date(Date.UTC(year, 3, aprSun1, 3, 0, 0) - 13 * 3600000);
+  return date >= start || date < end;
+}
+
+function isEgyptDST(date, year) {
+  var lastApr = new Date(Date.UTC(year, 4, 0));
+  var aprFri = lastApr.getUTCDate() - ((lastApr.getUTCDay() + 2) % 7);
+  var lastOct = new Date(Date.UTC(year, 10, 0));
+  var octThu = lastOct.getUTCDate() - ((lastOct.getUTCDay() + 3) % 7);
+  var start = new Date(Date.UTC(year, 3, aprFri, 0, 0, 0) - 2 * 3600000);
+  var end = new Date(Date.UTC(year, 9, octThu, 24, 0, 0) - 3 * 3600000);
+  return date >= start && date < end;
+}
+
+function isChileDST(date, year) {
+  var dSep1 = new Date(Date.UTC(year, 8, 1));
+  var sepSat1 = dSep1.getUTCDay() === 6 ? 1 : (7 - dSep1.getUTCDay());
+  var dApr1 = new Date(Date.UTC(year, 3, 1));
+  var aprSat1 = dApr1.getUTCDay() === 6 ? 1 : (7 - dApr1.getUTCDay());
+  var start = new Date(Date.UTC(year, 8, sepSat1, 24, 0, 0) + 4 * 3600000);
+  var end = new Date(Date.UTC(year, 3, aprSat1, 24, 0, 0) + 3 * 3600000);
+  return date >= start || date < end;
+}
+
+function isKnownTimezone(tzStr) {
+  if (!tzStr || typeof tzStr !== "string") return false;
+  var raw = tzStr.trim();
+  return !!(SYSTEM_TZ_DATA[raw] || SYSTEM_TZ_LOWER[raw.toLowerCase()]);
+}
+
+function getDynamicTimezoneOffset(tzStr, date) {
+  if (!tzStr || typeof tzStr !== "string") return null;
+  var raw = tzStr.trim();
+  if (raw === "" || raw.toLowerCase() === "local") return null;
+
+  var tzInfo = SYSTEM_TZ_DATA[raw] || SYSTEM_TZ_LOWER[raw.toLowerCase()];
+  if (tzInfo) {
+    if (tzInfo.rule === "NONE") return tzInfo.std;
+    var year = date.getUTCFullYear();
+    var isDst = false;
+    if (tzInfo.rule === "US") isDst = isUSDST(date, year, tzInfo.std, tzInfo.dst);
+    else if (tzInfo.rule === "EU") isDst = isEUDST(date, year);
+    else if (tzInfo.rule === "AU") isDst = isAustraliaDST(date, year, tzInfo.std, tzInfo.dst);
+    else if (tzInfo.rule === "NZ") isDst = isNZDST(date, year);
+    else if (tzInfo.rule === "EG") isDst = isEgyptDST(date, year);
+    else if (tzInfo.rule === "CL") isDst = isChileDST(date, year);
+    return isDst ? tzInfo.dst : tzInfo.std;
+  }
+
+  var norm = raw.replace(/[^\x00-\x7F]/g, "").toUpperCase();
+  norm = norm.replace(/[\/_\s\-]+/g, " ").trim();
+
+  if (Object.prototype.hasOwnProperty.call(STATIC_TZ_MAP, norm)) {
+    return STATIC_TZ_MAP[norm];
+  }
+
+  var yr = date.getUTCFullYear();
+
+  if (norm.indexOf("CEST") !== -1 || norm.indexOf("CET") !== -1 || norm.indexOf("PARIS") !== -1 || norm.indexOf("BERLIN") !== -1 || norm.indexOf("MADRID") !== -1 || norm.indexOf("ROME") !== -1 || norm.indexOf("AMSTERDAM") !== -1 || norm.indexOf("BRUSSELS") !== -1 || norm.indexOf("VIENNA") !== -1 || norm.indexOf("WARSAW") !== -1 || norm.indexOf("STOCKHOLM") !== -1 || norm.indexOf("CENTRAL EUROPE") !== -1) {
+    return isEUDST(date, yr) ? 2 : 1;
+  }
+  if (norm.indexOf("LONDON") !== -1 || norm.indexOf("BST") !== -1 || norm.indexOf("DUBLIN") !== -1 || norm === "UK" || norm === "GB") {
+    return isEUDST(date, yr) ? 1 : 0;
+  }
+  if (norm.indexOf("EEST") !== -1 || norm.indexOf("EET") !== -1 || norm.indexOf("HELSINKI") !== -1 || norm.indexOf("ATHENS") !== -1 || norm.indexOf("BUCHAREST") !== -1) {
+    return isEUDST(date, yr) ? 3 : 2;
+  }
+  if (norm.indexOf("NEW YORK") !== -1 || norm.indexOf("TORONTO") !== -1 || norm.indexOf("EASTERN") !== -1 || norm.indexOf("EDT") !== -1 || norm.indexOf("EST") !== -1) {
+    return isUSDST(date, yr, -5, -4) ? -4 : -5;
+  }
+  if (norm.indexOf("CHICAGO") !== -1 || norm.indexOf("CDT") !== -1 || (norm.indexOf("CST") !== -1 && norm.indexOf("ACST") === -1) || norm.indexOf("CENTRAL") !== -1) {
+    return isUSDST(date, yr, -6, -5) ? -5 : -6;
+  }
+  if (norm.indexOf("DENVER") !== -1 || norm.indexOf("MDT") !== -1 || norm.indexOf("MST") !== -1 || norm.indexOf("MOUNTAIN") !== -1) {
+    return isUSDST(date, yr, -7, -6) ? -6 : -7;
+  }
+  if (norm.indexOf("LOS ANGELES") !== -1 || norm.indexOf("VANCOUVER") !== -1 || norm.indexOf("PDT") !== -1 || norm.indexOf("PST") !== -1 || norm.indexOf("PACIFIC") !== -1) {
+    return isUSDST(date, yr, -8, -7) ? -7 : -8;
+  }
+  if (norm.indexOf("SYDNEY") !== -1 || norm.indexOf("MELBOURNE") !== -1 || norm.indexOf("AEDT") !== -1 || (norm.indexOf("AEST") !== -1 && norm.indexOf("BRISBANE") === -1)) {
+    return isAustraliaDST(date, yr, 10, 11) ? 11 : 10;
+  }
+  if (norm.indexOf("ADELAIDE") !== -1 || norm.indexOf("ACDT") !== -1) {
+    return isAustraliaDST(date, yr, 9.5, 10.5) ? 10.5 : 9.5;
+  }
+  if (norm.indexOf("AUCKLAND") !== -1 || norm.indexOf("WELLINGTON") !== -1 || norm.indexOf("NZDT") !== -1 || norm.indexOf("NZST") !== -1 || norm.indexOf("NEW ZEALAND") !== -1) {
+    return isNZDST(date, yr) ? 13 : 12;
+  }
+
+  return null;
 }
 
 
@@ -219,7 +449,7 @@ function getTokenValue(token, year, month, dayOfMonth, dayOfWeek, hours24, hours
   }
 }
 
-function format(date, formatStr, timeZone, localeStr) {
+function format(date, formatStr, timeZone, localeStr, tzOffsetOverrideHours) {
   if (!date) date = new Date();
   if (!formatStr || typeof formatStr !== "string") return "";
 
@@ -228,7 +458,7 @@ function format(date, formatStr, timeZone, localeStr) {
   var tzUpper = tzClean.toUpperCase();
   var offsetHours = null;
 
-  if (tzClean !== "" && tzClean !== "local") {
+  if (tzClean !== "" && tzUpper !== "LOCAL") {
     if (tzUpper === "UTC" || tzUpper === "GMT" || tzUpper === "Z" || tzUpper === "ETC/UTC" || tzUpper === "ETC/GMT" || tzUpper === "UTC+0" || tzUpper === "UTC-0" || tzUpper === "GMT+0" || tzUpper === "GMT-0") {
       offsetHours = 0;
       year = date.getUTCFullYear();
@@ -240,7 +470,9 @@ function format(date, formatStr, timeZone, localeStr) {
       seconds = date.getUTCSeconds();
     } else {
       var resolved = false;
-      if (typeof Intl !== "undefined" && Intl.DateTimeFormat) {
+      if (typeof tzOffsetOverrideHours === "number" && !isNaN(tzOffsetOverrideHours)) {
+        offsetHours = tzOffsetOverrideHours;
+      } else if (typeof Intl !== "undefined" && Intl.DateTimeFormat) {
         try {
           if (!TZ_FORMATTER_CACHE[tzClean]) {
             setBoundedCache(TZ_FORMATTER_CACHE, tzClean, new Intl.DateTimeFormat('en-US', {
@@ -272,12 +504,17 @@ function format(date, formatStr, timeZone, localeStr) {
       }
 
       if (!resolved) {
-        var match = tzClean.match(/^(?:UTC|GMT)?\s*([+-])\s*(\d{1,2})(?::(\d{2}))?$/i);
-        if (match) {
-          var sign = match[1] === '-' ? -1 : 1;
-          var hOff = parseInt(match[2], 10);
-          var mOff = match[3] ? parseInt(match[3], 10) : 0;
-          offsetHours = sign * (hOff + mOff / 60);
+        if (offsetHours === null) {
+          offsetHours = getDynamicTimezoneOffset(tzClean, date);
+        }
+        if (offsetHours === null) {
+          var match = tzClean.match(/^(?:UTC|GMT)?\s*([+-])\s*(\d{1,2})(?::(\d{2}))?$/i);
+          if (match) {
+            var sign = match[1] === '-' ? -1 : 1;
+            var hOff = parseInt(match[2], 10);
+            var mOff = match[3] ? parseInt(match[3], 10) : 0;
+            offsetHours = sign * (hOff + mOff / 60);
+          }
         }
 
         if (offsetHours !== null) {
@@ -314,7 +551,7 @@ function format(date, formatStr, timeZone, localeStr) {
   const hours12 = hours24 % 12 || 12;
   const ampmUpper = hours24 >= 12 ? "PM" : "AM";
   const ampmLower = hours24 >= 12 ? "pm" : "am";
-  const tzLabel = timeZone && timeZone !== "local" ? timeZone : "";
+  const tzLabel = (tzClean !== "" && tzUpper !== "LOCAL") ? tzClean : "";
   const names = getLocalizedNames(localeStr);
 
   const localOffsetHours = -date.getTimezoneOffset() / 60;

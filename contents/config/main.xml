@@ -26,6 +26,9 @@
     <entry name="widgetPadding" type="Int">
       <default>16</default>
     </entry>
+    <entry name="panelPadding" type="Int">
+      <default>8</default>
+    </entry>
     <entry name="rowsJson" type="String">
       <default>[{"format":"dddd","align":"center","fontSize":18,"color":"#ffffff","weight":"400","effect":"none","opacity":1.0,"timeZone":""},{"format":"do [of] mmm yyy","align":"center","fontSize":28,"color":"#ffffff","weight":"400","effect":"none","opacity":1.0,"timeZone":""},{"format":"H:i","align":"center","fontSize":48,"color":"#ffffff","weight":"600","effect":"none","opacity":1.0,"timeZone":""}]</default>
     </entry>

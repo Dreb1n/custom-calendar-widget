@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -140,12 +141,17 @@ Kirigami.ScrollablePage {
                     delegate: Rectangle {
                         id: tokenRow
 
+                        required property int index
+                        required property string token
+                        required property string desc
+                        required property string example
+
                         property bool matchesFilter: {
-                            var q = configTokensPage.cleanFilter;
+                            const q = configTokensPage.cleanFilter;
                             if (q === "") return true;
-                            return model.token.toLowerCase().indexOf(q) !== -1 ||
-                                   model.desc.toLowerCase().indexOf(q) !== -1 ||
-                                   model.example.toLowerCase().indexOf(q) !== -1;
+                            return token.toLowerCase().indexOf(q) !== -1 ||
+                                   desc.toLowerCase().indexOf(q) !== -1 ||
+                                   example.toLowerCase().indexOf(q) !== -1;
                         }
 
                         visible: matchesFilter
@@ -159,7 +165,7 @@ Kirigami.ScrollablePage {
                             anchors.rightMargin: 8
 
                             Label {
-                                text: model.token
+                                text: tokenRow.token
                                 font.bold: true
                                 font.family: "monospace"
                                 font.pixelSize: 13
@@ -167,12 +173,12 @@ Kirigami.ScrollablePage {
                                 Layout.preferredWidth: 140
                             }
                             Label {
-                                text: model.desc
+                                text: tokenRow.desc
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
                             Label {
-                                text: model.example
+                                text: tokenRow.example
                                 font.family: "monospace"
                                 color: Kirigami.Theme.disabledTextColor
                                 Layout.preferredWidth: 160

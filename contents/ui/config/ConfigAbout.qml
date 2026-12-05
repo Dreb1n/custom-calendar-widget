@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -24,8 +25,9 @@ Kirigami.ScrollablePage {
 
                     Image {
                         source: Qt.resolvedUrl("../../icons/icon.png")
-                        implicitWidth: 48
-                        implicitHeight: 48
+                        Layout.preferredWidth: 48
+                        Layout.preferredHeight: 48
+                        sourceSize: Qt.size(48, 48)
                         fillMode: Image.PreserveAspectFit
                     }
 
@@ -39,7 +41,7 @@ Kirigami.ScrollablePage {
                         }
 
                         Label {
-                            text: i18n("Version %1", (typeof plasmoid !== "undefined" && plasmoid.metadata && plasmoid.metadata.version) ? plasmoid.metadata.version : "1.5.4")
+                            text: i18n("Version %1", (typeof plasmoid !== "undefined" && plasmoid.metadata && plasmoid.metadata.version) ? plasmoid.metadata.version : "1.6.0")
                             color: Kirigami.Theme.disabledTextColor
                         }
 

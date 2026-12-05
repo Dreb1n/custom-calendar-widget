@@ -131,10 +131,11 @@ Every property below can be queried or modified by name via `plasmoid-get-widget
 | `align` | String | Horizontal alignment (`"left"`, `"center"`, `"right"`) |
 | `opacity` | Number | Opacity (`0.0` transparent to `1.0` opaque) |
 | `letterSpacing` | Number | Spacing between characters in pixels |
-| `effect` | String | Visual effect (`"none"`, `"glow"`, `"shadow"`, `"normalShadow"`, `"stroke"`) |
-| `effectColor` | String | Effect color hex string |
-| `effectSize` | Number | Effect radius or spread size |
-| `effectOpacity` | Number | Effect opacity (`0.0` to `1.0`) |
+| `effect` | String | Single/primary visual effect (`"none"`, `"glow"`, `"shadow"`, `"normalShadow"`, `"innerShadow"`, `"stroke"`, `"fire"`, `"sheen"`) |
+| `effectColor` | String | Primary effect color hex string |
+| `effectSize` | Number | Primary effect radius or spread size |
+| `effectOpacity` | Number | Primary effect opacity (`0.0` to `1.0`) |
+| `effects` | Array | Stack of multiple effects applied together, each `{ "type": "...", "color": "#...", "size": 2, "opacity": 1.0, "speed": 1.0 }` (`speed` `0.1`–`2.0` applies to `fire` and `sheen`) |
 | `timeZone` | String | IANA time zone (e.g., `"UTC"`, `"America/New_York"`, `"Europe/London"`) |
 | `locale` | String | Language/country locale (e.g., `"en_GB"`, `"de_DE"`, `"fr_FR"`) |
 | `clickCommand` | String | Executable shell command run on click (e.g., `"bash ~/script.sh"`) |

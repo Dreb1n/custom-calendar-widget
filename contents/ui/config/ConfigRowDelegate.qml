@@ -4,13 +4,136 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import "../WidgetHelpers.js" as WidgetHelpers
 
 Frame {
     id: delegateFrame
 
     property bool isItemShape: (model.isShape === true || model.isShape === "true") && (model.format === undefined || model.format === "")
     readonly property var fillTypeModel: [i18n("None"), i18n("Solid Color"), i18n("Media File (Image/GIF/Video)")]
-    readonly property int effFillType: model.fillType !== undefined ? parseInt(model.fillType, 10) : 0
+    readonly property int effFillType: model.fillType !== undefined ? parseInt(model.fillType, 10) : 1
+    readonly property int rowIndex: index
+    readonly property var effectsList: {
+        let _ej = model.effectsJson;
+        let _e = model.effect;
+        let _ec = model.effectColor;
+        let _es = model.effectSize;
+        let _eo = model.effectOpacity;
+        let _g = model.glow;
+        return WidgetHelpers.resolveRowEffects(model);
+    }
+
+    function setEffectsArray(arr) {
+        let rIdx = delegateFrame.rowIndex;
+        let clean = [];
+        for (let i = 0; i < arr.length; i++) {
+            let it = arr[i];
+            if (!it || !it.type || it.type === "none")
+                continue;
+            clean.push({
+                "type": String(it.type),
+                "color": it.color !== undefined ? String(it.color) : "",
+                "size": it.size !== undefined ? Number(it.size) : 2,
+                "opacity": it.opacity !== undefined ? Number(it.opacity) : 1,
+                "speed": (it.speed !== undefined && !isNaN(it.speed)) ? Number(it.speed) : 1.0
+            });
+        }
+        rowsModel.setProperty(rIdx, "effectsJson", JSON.stringify(clean));
+        if (clean.length > 0) {
+            rowsModel.setProperty(rIdx, "effect", clean[0].type);
+            rowsModel.setProperty(rIdx, "effectColor", clean[0].color);
+            rowsModel.setProperty(rIdx, "effectSize", clean[0].size);
+            rowsModel.setProperty(rIdx, "effectOpacity", clean[0].opacity);
+            rowsModel.setProperty(rIdx, "glow", clean.some(function(x) { return x.type === "glow"; }));
+            rowsModel.setProperty(rIdx, "showEffect", true);
+        } else {
+            rowsModel.setProperty(rIdx, "effect", "none");
+            rowsModel.setProperty(rIdx, "effectColor", "");
+            rowsModel.setProperty(rIdx, "effectSize", 2);
+            rowsModel.setProperty(rIdx, "effectOpacity", 1);
+            rowsModel.setProperty(rIdx, "glow", false);
+            rowsModel.setProperty(rIdx, "showEffect", false);
+        }
+        rowsModel.saveToJson();
+    }
+
+    function applyAddOption(val) {
+        const rIdx = delegateFrame.rowIndex;
+        if (val === "scriptCommand") {
+            rowsModel.setProperty(rIdx, "scriptCommand", delegateFrame.isItemShape ? "echo 'Status OK'" : "date +%S");
+            rowsModel.setProperty(rIdx, "scriptInterval", delegateFrame.isItemShape ? 5000 : 1000);
+            rowsModel.setProperty(rIdx, "scriptPrefix", "");
+            rowsModel.setProperty(rIdx, "scriptSuffix", "");
+            rowsModel.setProperty(rIdx, "scriptRegex", "");
+            rowsModel.setProperty(rIdx, "showScriptCommand", true);
+        } else if (val === "timeZone") {
+            rowsModel.setProperty(rIdx, "timeZone", "UTC");
+            rowsModel.setProperty(rIdx, "showTimeZone", true);
+        } else if (val === "locale") {
+            rowsModel.setProperty(rIdx, "locale", "ja_JP");
+            rowsModel.setProperty(rIdx, "showLocale", true);
+        } else if (val === "clickCommand") {
+            rowsModel.setProperty(rIdx, "clickCommand", "kcalc");
+            rowsModel.setProperty(rIdx, "showClickCommand", true);
+        } else if (val === "fontFamily") {
+            rowsModel.setProperty(rIdx, "fontFamily", sharedFontModel.count > 1 ? sharedFontModel.get(1).fontName : "Sans Serif");
+            rowsModel.setProperty(rIdx, "showFontFamily", true);
+        } else if (val === "weight") {
+            rowsModel.setProperty(rIdx, "weight", "700");
+            rowsModel.setProperty(rIdx, "showWeight", true);
+        } else if (val === "align") {
+            rowsModel.setProperty(rIdx, "align", "left");
+            rowsModel.setProperty(rIdx, "showAlign", true);
+        } else if (val === "opacity") {
+            rowsModel.setProperty(rIdx, "opacity", 0.8);
+            rowsModel.setProperty(rIdx, "showOpacity", true);
+        } else if (val === "offsets") {
+            rowsModel.setProperty(rIdx, "offsetWidth", 10);
+            rowsModel.setProperty(rIdx, "offsetX", 10);
+            rowsModel.setProperty(rIdx, "offsetHeight", -10);
+            rowsModel.setProperty(rIdx, "topMargin", -10);
+            rowsModel.setProperty(rIdx, "showOffsets", true);
+        } else if (val === "rotation") {
+            rowsModel.setProperty(rIdx, "rotation", 45);
+            rowsModel.setProperty(rIdx, "showRotation", true);
+        } else if (val === "letterSpacing") {
+            rowsModel.setProperty(rIdx, "letterSpacing", 2);
+            rowsModel.setProperty(rIdx, "showLetterSpacing", true);
+        } else if (val === "effect") {
+            delegateFrame.setEffectsArray([{
+                "type": "glow",
+                "color": "",
+                "size": 2,
+                "opacity": 1
+            }]);
+            return;
+        } else if (val === "overlay") {
+            rowsModel.setProperty(rIdx, "overlayType", 1);
+            rowsModel.setProperty(rIdx, "overlayColor", "#000000");
+            rowsModel.setProperty(rIdx, "overlayOpacity", 0.5);
+            rowsModel.setProperty(rIdx, "overlayFile", "");
+            rowsModel.setProperty(rIdx, "showOverlay", true);
+        }
+        rowsModel.saveToJson();
+    }
+
+    function updateEffectAt(effIdx, patch) {
+        let list = delegateFrame.effectsList.slice();
+        if (effIdx < 0 || effIdx >= list.length)
+            return;
+        let cur = list[effIdx];
+        let updated = {
+            "type": patch.type !== undefined ? patch.type : cur.type,
+            "color": patch.color !== undefined ? patch.color : cur.color,
+            "size": patch.size !== undefined ? patch.size : cur.size,
+            "opacity": patch.opacity !== undefined ? patch.opacity : cur.opacity
+        };
+        if (updated.type === "none")
+            list.splice(effIdx, 1);
+        else
+            list[effIdx] = updated;
+        setEffectsArray(list);
+    }
 
     Layout.fillWidth: true
     padding: 8
@@ -106,8 +229,8 @@ Frame {
                 valueRole: "value"
                 model: shapeTypesModel
                 currentIndex: {
-                    var st = model.shapeType || "circle";
-                    for (var s = 0; s < shapeTypesModel.count; s++) {
+                    let st = model.shapeType || "circle";
+                    for (let s = 0; s < shapeTypesModel.count; s++) {
                         if (shapeTypesModel.get(s).value === st)
                             return s;
 
@@ -254,44 +377,7 @@ Frame {
                     if (idx <= 0)
                         return ;
 
-                    var val = addShapeOptionCombo.model[idx].value;
-                    if (val === "scriptCommand") {
-                        rowsModel.setProperty(index, "scriptCommand", "echo 'Status OK'");
-                        rowsModel.setProperty(index, "scriptInterval", 5000);
-                        rowsModel.setProperty(index, "scriptPrefix", "");
-                        rowsModel.setProperty(index, "scriptSuffix", "");
-                        rowsModel.setProperty(index, "scriptRegex", "");
-                        rowsModel.setProperty(index, "showScriptCommand", true);
-                    } else if (val === "clickCommand") {
-                        rowsModel.setProperty(index, "clickCommand", "kcalc");
-                        rowsModel.setProperty(index, "showClickCommand", true);
-                    } else if (val === "align") {
-                        rowsModel.setProperty(index, "align", "left");
-                        rowsModel.setProperty(index, "showAlign", true);
-                    } else if (val === "opacity") {
-                        rowsModel.setProperty(index, "opacity", 0.8);
-                        rowsModel.setProperty(index, "showOpacity", true);
-                    } else if (val === "offsets") {
-                        rowsModel.setProperty(index, "offsetWidth", 10);
-                        rowsModel.setProperty(index, "offsetX", 10);
-                        rowsModel.setProperty(index, "offsetHeight", -10);
-                        rowsModel.setProperty(index, "topMargin", -10);
-                        rowsModel.setProperty(index, "showOffsets", true);
-                    } else if (val === "rotation") {
-                        rowsModel.setProperty(index, "rotation", 45);
-                        rowsModel.setProperty(index, "showRotation", true);
-                    } else if (val === "effect") {
-                        rowsModel.setProperty(index, "effect", "glow");
-                        rowsModel.setProperty(index, "effectOpacity", 1);
-                        rowsModel.setProperty(index, "showEffect", true);
-                    } else if (val === "overlay") {
-                        rowsModel.setProperty(index, "overlayType", 1);
-                        rowsModel.setProperty(index, "overlayColor", "#000000");
-                        rowsModel.setProperty(index, "overlayOpacity", 0.5);
-                        rowsModel.setProperty(index, "overlayFile", "");
-                        rowsModel.setProperty(index, "showOverlay", true);
-                    }
-                    rowsModel.saveToJson();
+                    delegateFrame.applyAddOption(addShapeOptionCombo.model[idx].value);
                     currentIndex = 0;
                 }
             }
@@ -456,59 +542,7 @@ Frame {
                     if (idx <= 0)
                         return ;
 
-                    var val = addOptionCombo.model[idx].value;
-                    if (val === "scriptCommand") {
-                        rowsModel.setProperty(index, "scriptCommand", "date +%S");
-                        rowsModel.setProperty(index, "scriptInterval", 1000);
-                        rowsModel.setProperty(index, "scriptPrefix", "");
-                        rowsModel.setProperty(index, "scriptSuffix", "");
-                        rowsModel.setProperty(index, "scriptRegex", "");
-                        rowsModel.setProperty(index, "showScriptCommand", true);
-                    } else if (val === "timeZone") {
-                        rowsModel.setProperty(index, "timeZone", "UTC");
-                        rowsModel.setProperty(index, "showTimeZone", true);
-                    } else if (val === "locale") {
-                        rowsModel.setProperty(index, "locale", "ja_JP");
-                        rowsModel.setProperty(index, "showLocale", true);
-                    } else if (val === "clickCommand") {
-                        rowsModel.setProperty(index, "clickCommand", "kcalc");
-                        rowsModel.setProperty(index, "showClickCommand", true);
-                    } else if (val === "fontFamily") {
-                        rowsModel.setProperty(index, "fontFamily", sharedFontModel.count > 1 ? sharedFontModel.get(1).fontName : "Sans Serif");
-                        rowsModel.setProperty(index, "showFontFamily", true);
-                    } else if (val === "weight") {
-                        rowsModel.setProperty(index, "weight", "700");
-                        rowsModel.setProperty(index, "showWeight", true);
-                    } else if (val === "align") {
-                        rowsModel.setProperty(index, "align", "left");
-                        rowsModel.setProperty(index, "showAlign", true);
-                    } else if (val === "opacity") {
-                        rowsModel.setProperty(index, "opacity", 0.8);
-                        rowsModel.setProperty(index, "showOpacity", true);
-                    } else if (val === "offsets") {
-                        rowsModel.setProperty(index, "offsetWidth", 10);
-                        rowsModel.setProperty(index, "offsetX", 10);
-                        rowsModel.setProperty(index, "offsetHeight", -10);
-                        rowsModel.setProperty(index, "topMargin", -10);
-                        rowsModel.setProperty(index, "showOffsets", true);
-                    } else if (val === "rotation") {
-                        rowsModel.setProperty(index, "rotation", 45);
-                        rowsModel.setProperty(index, "showRotation", true);
-                    } else if (val === "letterSpacing") {
-                        rowsModel.setProperty(index, "letterSpacing", 2);
-                        rowsModel.setProperty(index, "showLetterSpacing", true);
-                    } else if (val === "effect") {
-                        rowsModel.setProperty(index, "effect", "glow");
-                        rowsModel.setProperty(index, "effectOpacity", 1);
-                        rowsModel.setProperty(index, "showEffect", true);
-                    } else if (val === "overlay") {
-                        rowsModel.setProperty(index, "overlayType", 1);
-                        rowsModel.setProperty(index, "overlayColor", "#000000");
-                        rowsModel.setProperty(index, "overlayOpacity", 0.5);
-                        rowsModel.setProperty(index, "overlayFile", "");
-                        rowsModel.setProperty(index, "showOverlay", true);
-                    }
-                    rowsModel.saveToJson();
+                    delegateFrame.applyAddOption(addOptionCombo.model[idx].value);
                     currentIndex = 0;
                 }
             }
@@ -583,7 +617,7 @@ Frame {
                 value: model.rotation !== undefined ? model.rotation : 0
                 onMoved: {
                     if (configPage.isLoaded) {
-                        var v = Math.round(value);
+                        let v = Math.round(value);
                         rowsModel.setProperty(index, "rotation", v);
                         rowsModel.saveToJson();
                     }
@@ -621,8 +655,8 @@ Frame {
                     property string currentTzVal: (index >= 0 && index < rowsModel.count && rowsModel.get(index)) ? (rowsModel.get(index).timeZone || "") : ""
 
                     function getIndexForValue(val) {
-                        var clean = (val || "").trim().toUpperCase();
-                        for (var k = 0; k < configPage.timezoneOptions.length - 1; k++) {
+                        let clean = (val || "").trim().toUpperCase();
+                        for (let k = 0; k < configPage.timezoneOptions.length - 1; k++) {
                             if (configPage.timezoneOptions[k].value.toUpperCase() === clean)
                                 return k;
 
@@ -635,8 +669,8 @@ Frame {
                     currentIndex: getIndexForValue(currentTzVal)
                     onActivated: function(comboIdx) {
                         if (configPage.isLoaded) {
-                            var rIdx = index;
-                            var selVal = configPage.timezoneOptions[comboIdx].value;
+                            let rIdx = index;
+                            let selVal = configPage.timezoneOptions[comboIdx].value;
                             if (selVal !== "__CUSTOM__") {
                                 rowsModel.setProperty(rIdx, "timeZone", selVal);
                                 rowsModel.setProperty(rIdx, "showTimeZone", true);
@@ -649,7 +683,7 @@ Frame {
                 Button {
                     text: "✕"
                     onClicked: {
-                        var rIdx = index;
+                        let rIdx = index;
                         rowsModel.setProperty(rIdx, "timeZone", "");
                         rowsModel.setProperty(rIdx, "showTimeZone", false);
                         rowsModel.saveToJson();
@@ -665,7 +699,7 @@ Frame {
                 placeholderText: "e.g. Europe/Madrid, America/Sao_Paulo, UTC+3:30..."
                 onTextEdited: {
                     if (configPage.isLoaded) {
-                        var rIdx = index;
+                        let rIdx = index;
                         rowsModel.setProperty(rIdx, "timeZone", text);
                         rowsModel.setProperty(rIdx, "showTimeZone", true);
                         rowsModel.saveToJson();
@@ -695,8 +729,8 @@ Frame {
                     property string currentLocVal: (index >= 0 && index < rowsModel.count && rowsModel.get(index)) ? (rowsModel.get(index).locale || "") : ""
 
                     function getIndexForValue(val) {
-                        var clean = (val || "").trim().toLowerCase();
-                        for (var k = 0; k < configPage.localeOptions.length - 1; k++) {
+                        let clean = (val || "").trim().toLowerCase();
+                        for (let k = 0; k < configPage.localeOptions.length - 1; k++) {
                             if (configPage.localeOptions[k].value.toLowerCase() === clean)
                                 return k;
 
@@ -709,8 +743,8 @@ Frame {
                     currentIndex: getIndexForValue(currentLocVal)
                     onActivated: function(comboIdx) {
                         if (configPage.isLoaded) {
-                            var rIdx = index;
-                            var selVal = configPage.localeOptions[comboIdx].value;
+                            let rIdx = index;
+                            let selVal = configPage.localeOptions[comboIdx].value;
                             if (selVal !== "__CUSTOM__") {
                                 rowsModel.setProperty(rIdx, "locale", selVal);
                                 rowsModel.setProperty(rIdx, "showLocale", true);
@@ -723,7 +757,7 @@ Frame {
                 Button {
                     text: "✕"
                     onClicked: {
-                        var rIdx = index;
+                        let rIdx = index;
                         rowsModel.setProperty(rIdx, "locale", "");
                         rowsModel.setProperty(rIdx, "showLocale", false);
                         rowsModel.saveToJson();
@@ -739,7 +773,7 @@ Frame {
                 placeholderText: "e.g. ja_JP, fr_FR, de_DE, es_ES, uk_UA, zh_CN..."
                 onTextEdited: {
                     if (configPage.isLoaded) {
-                        var rIdx = index;
+                        let rIdx = index;
                         rowsModel.setProperty(rIdx, "locale", text);
                         rowsModel.setProperty(rIdx, "showLocale", true);
                         rowsModel.saveToJson();
@@ -848,8 +882,8 @@ Frame {
                     textRole: "text"
 
                     currentIndex: {
-                        var curVal = model.scriptInterval || 5000;
-                        for (var i = 0; i < intervalCombo.model.length; i++) {
+                        let curVal = model.scriptInterval || 5000;
+                        for (let i = 0; i < intervalCombo.model.length; i++) {
                             if (intervalCombo.model[i].val === curVal) return i;
                         }
                         return 1;
@@ -857,7 +891,7 @@ Frame {
 
                     onActivated: function(idx) {
                         if (configPage.isLoaded) {
-                            var selectedVal = intervalCombo.model[idx].val;
+                            let selectedVal = intervalCombo.model[idx].val;
                             rowsModel.setProperty(index, "scriptInterval", selectedVal);
                             rowsModel.saveToJson();
                         }
@@ -949,13 +983,15 @@ Frame {
 
                 }
                 onActivated: function(idx) {
-                    var rIdx = index;
-                    var selected = (idx <= 0) ? "" : sharedFontModel.get(idx).fontName;
+                    let rIdx = index;
+                    let selected = (idx <= 0) ? "" : sharedFontModel.get(idx).fontName;
                     rowsModel.setProperty(rIdx, "fontFamily", selected);
                     rowsModel.saveToJson();
                 }
 
                 delegate: ItemDelegate {
+                    id: fontItemDel
+
                     width: parent ? parent.width : 200
                     highlighted: rowFontCombo.currentIndex === index
 
@@ -963,7 +999,7 @@ Frame {
                         text: model.text
                         font.family: (model.fontName && model.fontName !== "") ? model.fontName : rowFontCombo.font.family
                         font.pixelSize: 14
-                        color: parent.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                        color: fontItemDel.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -972,11 +1008,11 @@ Frame {
 
                 Binding on currentIndex {
                     value: {
-                        var f = rowFontCombo.currentFVal;
+                        let f = rowFontCombo.currentFVal;
                         if (!f || f === "")
                             return 0;
 
-                        for (var m = 1; m < sharedFontModel.count; m++) {
+                        for (let m = 1; m < sharedFontModel.count; m++) {
                             if (sharedFontModel.get(m).fontName.toLowerCase() === f.toLowerCase())
                                 return m;
 
@@ -1029,14 +1065,14 @@ Frame {
                 textRole: "text"
                 valueRole: "value"
                 onActivated: function(idx) {
-                    var selectedWeight = weightCombo.model[idx].value;
+                    let selectedWeight = weightCombo.model[idx].value;
                     rowsModel.setProperty(index, "weight", selectedWeight);
                     rowsModel.saveToJson();
                 }
 
                 Binding on currentIndex {
                     value: {
-                        var w = String(model.weight || "400");
+                        let w = String(model.weight || "400");
                         if (w === "300")
                             return 0;
 
@@ -1083,14 +1119,14 @@ Frame {
 
                 model: ["center", "left", "right"]
                 onActivated: function(idx) {
-                    var selectedAlign = alignCombo.model[idx];
+                    let selectedAlign = alignCombo.model[idx];
                     rowsModel.setProperty(index, "align", selectedAlign);
                     rowsModel.saveToJson();
                 }
 
                 Binding on currentIndex {
                     value: {
-                        var a = model.align || "center";
+                        let a = model.align || "center";
                         if (a === "left")
                             return 1;
 
@@ -1246,165 +1282,15 @@ Frame {
 
         }
 
-        // 11. Text Effect
-        RowLayout {
-            Layout.fillWidth: true
+        // 11. Text / Shape Effects (Stacked)
+        EffectStackEditor {
             visible: model.showEffect === true
-            spacing: 8
-
-            Label {
-                text: i18n("Effect:")
+            effectsList: delegateFrame.effectsList
+            isLoaded: configPage.isLoaded
+            openColorPicker: configPage.openColorPicker
+            onEffectsUpdated: function(nextEffects) {
+                delegateFrame.setEffectsArray(nextEffects);
             }
-
-            ComboBox {
-                id: effectCombo
-
-                model: [{
-                    "text": i18n("None"),
-                    "value": "none"
-                }, {
-                    "text": i18n("Neon Glow"),
-                    "value": "glow"
-                }, {
-                    "text": i18n("Normal Shadow"),
-                    "value": "normalShadow"
-                }, {
-                    "text": i18n("Drop Shadow"),
-                    "value": "shadow"
-                }, {
-                    "text": i18n("Outer Stroke"),
-                    "value": "stroke"
-                }]
-                textRole: "text"
-                valueRole: "value"
-                onActivated: function(idx) {
-                    var selectedEffect = effectCombo.model[idx].value;
-                    rowsModel.setProperty(index, "effect", selectedEffect);
-                    rowsModel.saveToJson();
-                }
-
-                Binding on currentIndex {
-                    value: {
-                        var e = model.effect || "none";
-                        if (e === "glow")
-                            return 1;
-
-                        if (e === "normalShadow")
-                            return 2;
-
-                        if (e === "shadow")
-                            return 3;
-
-                        if (e === "stroke")
-                            return 4;
-
-                        return 0;
-                    }
-                }
-
-            }
-
-            Label {
-                text: i18n("Color:")
-            }
-
-            Rectangle {
-                Layout.preferredWidth: 24
-                Layout.preferredHeight: 24
-                radius: 4
-                color: model.effectColor && model.effectColor.length > 0 ? model.effectColor : "transparent"
-                border.color: Kirigami.Theme.disabledTextColor
-                border.width: 1
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 8
-                    height: 8
-                    radius: 1
-                    color: "#ff0000"
-                    visible: !model.effectColor || model.effectColor.length === 0
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        configPage.openColorPicker(model.effectColor || "#000000", function(hex) {
-                            if (configPage.isLoaded) {
-                                rowsModel.setProperty(index, "effectColor", hex);
-                                rowsModel.saveToJson();
-                            }
-                        });
-                    }
-                }
-
-            }
-
-            TextField {
-                Layout.preferredWidth: 80
-                placeholderText: "#000000"
-                onTextEdited: {
-                    if (configPage.isLoaded) {
-                        rowsModel.setProperty(index, "effectColor", text);
-                        rowsModel.saveToJson();
-                    }
-                }
-
-                Binding on text {
-                    value: model.effectColor || ""
-                }
-
-            }
-
-            Label {
-                text: i18n("Size:")
-            }
-
-            SpinBox {
-                from: 1
-                to: 50
-                stepSize: 1
-                value: model.effectSize !== undefined ? model.effectSize : 2
-                onValueModified: {
-                    rowsModel.setProperty(index, "effectSize", value);
-                    rowsModel.saveToJson();
-                }
-            }
-
-            Label {
-                text: i18n("Effect Opacity:")
-            }
-
-            Slider {
-                Layout.preferredWidth: 100
-                from: 0
-                to: 1
-                stepSize: 0.05
-                value: model.effectOpacity !== undefined ? model.effectOpacity : 1
-                onMoved: {
-                    if (configPage.isLoaded) {
-                        rowsModel.setProperty(index, "effectOpacity", value);
-                        rowsModel.saveToJson();
-                    }
-                }
-            }
-
-            Label {
-                text: Math.round((model.effectOpacity !== undefined ? model.effectOpacity : 1) * 100) + "%"
-                Layout.preferredWidth: 35
-            }
-
-            Button {
-                text: "✕"
-                onClicked: {
-                    rowsModel.setProperty(index, "effect", "none");
-                    rowsModel.setProperty(index, "effectColor", "");
-                    rowsModel.setProperty(index, "effectSize", 2);
-                    rowsModel.setProperty(index, "showEffect", false);
-                    rowsModel.saveToJson();
-                }
-            }
-
         }
 
 
@@ -1484,7 +1370,7 @@ Frame {
 
                 TextField {
                     Layout.fillWidth: true
-                    placeholderText: "#000000"
+                    placeholderText: model.effect === "fire" ? "#ff5500" : (model.effect === "sheen" ? "#ffffff" : "#000000")
                     onTextEdited: {
                         if (configPage.isLoaded) {
                             rowsModel.setProperty(index, "overlayColor", text);
